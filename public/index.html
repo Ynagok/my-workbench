@@ -9034,18 +9034,31 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                             });
                                         }
                                         // ⑤ 奖励：一行一个「名字 x 数量 [来源]」，前面可能挂奖励组 id（「97\t铜钱 x 54」）；
-                                        //    ⚠️ 2026-11 用户：「奖励的装饰积分会合并计算，尽量不要」→ **同名奖励各自保留、不累加**
-                                        //    （火锅积分 200 / 53 / 105 就出三条，来源不同本来就是不同的账）；完全一样的两行才去重。
-                                        const rewardItems = [];
+                                        //    ⚠️ 2026-11 用户：「奖励的装饰积分会合并计算，尽量不要」→ **同名的不同数量各自保留**
+                                        //    （火锅积分 200 / 53 / 105 就出三条，来源不同本来就是不同的账）；
+                                        //    但**同名同数量的重复行必须累加**（2026-11 用户：「订单识别生成的话术又把奖励给合并了」：
+                                        //    9 行 `玉叶子 x 1` 要写「玉叶子：9」，不能只写一行「玉叶子：1」）。
+                                        const rewardOrder = [];    // 首次出现顺序：['玉叶子:1', '4星百戏锦囊:2', …]
+                                        const rewardTimes = {};    // '玉叶子:1' → 9（同样的行出现几次）
                                         const pushReward = function (name, count) {
                                             let nm = String(name == null ? '' : name).trim();
-                                            if (!nm || !/[\u4e00-\u9fa5A-Za-z]/.test(nm)) return;
+                                            if (!nm) return;
+                                            if (!/[\u4e00-\u9fa5A-Za-z]/.test(nm)) {
+                                                // 纯数字的奖励名（`82602 x 17 77棋盘活动`）：映射表里有就换名字，没有也照写，别再丢掉
+                                                if (!/^\d{3,}$/.test(nm)) return;
+                                                const mapped = resolveItemName(nm);
+                                                if (mapped) nm = mapped;
+                                            }
                                             if (pieceNameOf(nm)) return;                      // 「20509 - Lv.9 - 百花提篮灯」是棋子，不是奖励
                                             nm = applyRewardConversion(nm);
                                             if (!nm) return;
                                             const n = parseInt(count, 10);
                                             const one = nm + ':' + (n > 0 ? n : 1);
-                                            if (rewardItems.indexOf(one) === -1) rewardItems.push(one);
+                                            if (!Object.prototype.hasOwnProperty.call(rewardTimes, one)) {
+                                                rewardTimes[one] = 0;
+                                                rewardOrder.push(one);
+                                            }
+                                            rewardTimes[one] += 1;
                                         };
                                         const absorbRewardLine = function (line, loose) {
                                             const segs = line.split('\t').map(function (t) { return t.trim(); }).filter(function (t) {
@@ -9074,8 +9087,28 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                         };
                                         headerFields.forEach(function (f) { absorbRewardLine(f, false); });   // 一行式粘贴时奖励也挤在表头里
                                         rewardLines.forEach(function (l) { absorbRewardLine(l, true); });
-                                        if (!rewardItems.length) rewardItems.push('奖励');
-                                        const rewardStr = rewardItems.join('，');
+                                        // 出话术：同一个名字下
+                                        //   ① 只出现过一种数量（玉叶子 x1 ×9 / 铜钱 x118）→ 直接乘起来（玉叶子：9）
+                                        //   ② 出现好几种数量（火锅积分 200 / 53 / 105）→ 各出各的，不合并
+                                        const byName = {};
+                                        const nameOrder = [];
+                                        rewardOrder.forEach(function (one) {
+                                            const cut = one.lastIndexOf(':');
+                                            const nm = one.slice(0, cut), n = one.slice(cut + 1);
+                                            if (!byName[nm]) { byName[nm] = []; nameOrder.push(nm); }
+                                            byName[nm].push({ n: n, t: rewardTimes[one] });
+                                        });
+                                        const rewardParts = [];
+                                        nameOrder.forEach(function (nm) {
+                                            const list = byName[nm];
+                                            if (list.length === 1) {
+                                                rewardParts.push(nm + ':' + (parseInt(list[0].n, 10) * list[0].t));
+                                            } else {
+                                                list.forEach(function (it) { rewardParts.push(nm + ':' + it.n); });
+                                            }
+                                        });
+                                        if (!rewardParts.length) rewardParts.push('奖励');
+                                        const rewardStr = rewardParts.join('，');
                                         const chessStr = pieces.length ? pieces.join('、') : '棋子';
                                         const when = (finalTime || startTime || '').replace(/-/g, '/');
                                         if (/过期/.test(lines.join(''))) return orderType + '已在' + (when || '—') + '过期';

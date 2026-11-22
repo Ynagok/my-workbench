@@ -465,6 +465,39 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
   const parrotOut = $('globalResultArea').value;
   check(/花草灯完成订单/.test(parrotOut) && !/（鹦鹉订单）/.test(parrotOut) && /铜钱[：:]9$/.test(parrotOut.trim()),
     '没有 NPC 也不标注（话术里压根不带订单名）', parrotOut || '(空)');
+  // 2026-11 用户：「订单识别生成的话术又把奖励给合并了」——9 行 `玉叶子 x 1` 要写「玉叶子：9」，
+  // 但同名不同数量的（火锅积分 200 / 53 / 105）仍要各出一条，不许合并成一个总数。
+  $('globalResultArea').value = '';
+  $('smartPasteInput').value = [
+    '578465523\t5619813180\t104 - 随机订单\t5\t宝箱订单\t是\t20111 - Lv.11 - 玉兔摘柿盒',
+    '585\t铜钱 x 118',
+    '好评点 x 2 好评点占位',
+    '蛋炒盖饭 x 1 宝箱订单',
+    '玉叶子 x 1 宝箱订单',
+    '玉叶子 x 1 宝箱订单',
+    '玉叶子 x 1 宝箱订单',
+    '玉叶子 x 1 宝箱订单',
+    '玉叶子 x 1 宝箱订单',
+    '玉叶子 x 1 宝箱订单',
+    '玉叶子 x 1 宝箱订单',
+    '玉叶子 x 1 宝箱订单',
+    '玉叶子 x 1 宝箱订单',
+    '4星百戏锦囊 x 2 集卡',
+    '翡翠平安锁 x 1 灶神显灵',
+    '火锅积分 x 50 主题装扮',
+    '装饰券 x 46 装修券大放送',
+    '82602 x 17 77棋盘活动',
+    '2026-11-21 12:12:24\t完成\t2026-11-21 18:20:41',
+  ].join('\n');
+  $('smartParseBtn').click();
+  await sleep(30);
+  const dupOut = $('globalResultArea').value;
+  check(/玉叶子[：:]9/.test(dupOut) && !/玉叶子[：:]1[^0-9]/.test(dupOut),
+    '同名同数量的重复行要累加（9 行「玉叶子 x 1」→ 玉叶子：9）', dupOut);
+  check(/铜钱[：:]118/.test(dupOut) && /好评点[：:]2/.test(dupOut) && /4星百戏锦囊[：:]2/.test(dupOut)
+    && /火锅积分[：:]50/.test(dupOut) && /装饰券[：:]46/.test(dupOut) && /玉兔摘柿盒/.test(dupOut),
+    '累加之后其它奖励的数量/棋子都没被带偏', dupOut);
+  check(/82602[：:]17/.test(dupOut), '纯数字奖励名（82602 x 17）不会整条丢掉', dupOut);
   $('globalResultArea').value = '';
   $('smartPasteInput').value = '创建\t完成\t2026-04-20 16:04:00\t普通订单\t是\t2026-04-20 16:04:00\t10101\t竹子\t10';
   $('smartParseBtn').click();
