@@ -219,9 +219,11 @@ ok((s.match(/"25[3-7]":\s*"/g) || []).length === 5, '253–257 只在来源映�
 {
   const actBlk = (s.match(/const DEFAULT_ACTIVITY_TYPE_MAP = \{[\s\S]*?\r?\n\s*\};/) || [''])[0];
   ok(/"75": "95打怪棋盘"/.test(actBlk), '活动类型映射已补 75（95打怪棋盘）');
-  ok((actBlk.match(/"\d+":/g) || []).length === 41, `活动类型映射键数 = ${(actBlk.match(/"\d+":/g) || []).length}（应为 41）`);
+  ok((actBlk.match(/"\d+":/g) || []).length === 44, `活动类型映射键数 = ${(actBlk.match(/"\d+":/g) || []).length}（应为 44）`);
   ok(/"84": "新拼图活动"/.test(actBlk), '活动类型映射已补 84（新拼图活动，2026-10 第三轮快照新增）');
   ok(/"87": "糖葫芦2v2"/.test(actBlk), '活动类型映射已补 87（糖葫芦2v2，2026-11 快照新增）');
+  ok(/"85": "奖励小径"/.test(actBlk) && /"86": "活动周卡"/.test(actBlk) && /"92": "走地图双倍体力buff"/.test(actBlk),
+    '活动类型映射已补 85 / 86 / 92（奖励小径、活动周卡、走地图双倍体力buff，2026-11-25 快照新增）');
 }
 // 2026-11 快照：来源映射补 258–263 / 268–269（糖葫芦比拼活动奖励 = 263）
 ok(/"258": "走地图活动-棋子兑换活动体力"/.test(s) && /"259": "新拼图活动-初始化"/.test(s)
@@ -235,9 +237,13 @@ ok(/"258": "走地图活动-棋子兑换活动体力"/.test(s) && /"259": "新�
   // 物品名表补了页面有、代码缺的 96 条（新活动道具 / 桃花酿酒具 / 一周年·烟桃换装 / 枫染与永安家具尾部）。
   const itemBlk = (s.match(/const DEFAULT_ITEM_NAME_MAP = \{[\s\S]*?\r?\n\s*\};/) || [''])[0];
   const itemN = (itemBlk.match(/"\d+":\s*"/g) || []).length;
-  ok(itemN >= 1725, `物品名映射 ${itemN} 条（2026-10 第三轮整页对账后应 ≥ 1725）`);
-  ok(/"840027": "勋章pass卡任务补发道具"/.test(itemBlk) && /"840042": "勋章77棋盘图鉴补发道具"/.test(itemBlk),
-    '物品名映射已补 840027–840042（勋章…补发道具整族 16 条，2026-10 第三轮快照新增）');
+  ok(itemN >= 1791, `物品名映射 ${itemN} 条（2026-11-25 整页对账后应 ≥ 1791）`);
+  ok(/"840027": "勋章pass卡任务补发道具"/.test(itemBlk) && /"840042": "勋章77棋盘图鉴补发道具"/.test(itemBlk)
+    && /"840043": "七日任务使用行动力补发"/.test(itemBlk),
+    '物品名映射已补 840027–840043（勋章…补发道具整族 + 2026-11-25 新增的「七日任务使用行动力补发」）');
+  ok(/"222": "酷酷食草鱼"/.test(itemBlk) && /"996": "拼图道具"/.test(itemBlk)
+    && /"501201": "提灯蝙蝠"/.test(itemBlk) && /"501221": "彩虹云朵"/.test(itemBlk),
+    '物品名映射已补 222 / 996 / 501201–501221（酷酷食草鱼、拼图道具、家具尾部整族，2026-11-25 快照新增）');
   ok(/^\s*"34905": "中秋月饼·五",$/m.test(itemBlk)
     && /^\s*"40708": "桃花大酒坛",$/m.test(itemBlk)
     && /^\s*"60712": "活动棋盘五星霞光百戏锦囊",$/m.test(itemBlk)
@@ -1071,12 +1077,13 @@ ok(/const SD_SCHEDULE = \[/.test(s)
   && /'37\|2026\/11\/9 8:00~2026\/11\/18 7:59',/.test(s)
   && /'38\|2026\/11\/16 8:00~2026\/11\/25 7:59',/.test(s)
   && /'39\|2026\/11\/23 8:00~2026\/12\/2 7:59'/.test(s)
-  && (s.match(/'\d+\|20\d\d\//g) || []).length === 37
+  && /'40\|2026\/11\/30 8:00~2026\/12\/9 7:59'/.test(s)
+  && (s.match(/'\d+\|20\d\d\//g) || []).length === 38
   && /function sdScheduleOf\(id\)/.test(s) && /function sdScheduleTail\(id\)/.test(s)
   && /const scheds = \{\}, schedOrder = \[\];/.test(s)
   && /活动排期 ' \+ one \+ sdScheduleTail\(one\)/.test(s)
   && /活动排期 ' \+ sec\.key \+ sdScheduleTail\(sec\.key\)/.test(s),
-  '七日任务：内置 37 条活动排期（id → 起止时间，2026-11 快照补了 38 / 39），抬头写「活动排期 N：时间窗」；一次粘多期日志时按期分段（每段写排期 + 时间窗 + 几个任务）');
+  '七日任务：内置 38 条活动排期（id → 起止时间，2026-11 快照补了 38 / 39，2026-11-25 补了 40），抬头写「活动排期 N：时间窗」；一次粘多期日志时按期分段（每段写排期 + 时间窗 + 几个任务）');
 ok(/data-sub="color">🎨 涂色</.test(s) && /id="sub-panel-color"/.test(s)
   && /id="coloringCard"/.test(s) && /id="coloringPalette"/.test(s) && /id="coloringPics"/.test(s)
   && /id="coloringCustomColor"/.test(s) && /id="coloringCanvas"/.test(s)
