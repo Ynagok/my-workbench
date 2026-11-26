@@ -295,6 +295,18 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
   const gmOutD = await runReview(gmRewards.join('\n') + '\n' + gmIds.join('\n') + '\n2026-11-19 12:56:35');
   check((gmOutD.match(/\*\d+/g) || []).reduce((s, t) => s + parseInt(t.slice(1), 10), 0) === 24,
     '好评奖励：名字列和 ID 列同时粘 → 不会翻倍', gmOutD);
+  // ⑤ 2026-11-25 用户：「要带有『当前轮次：超级』才是超级好评点，其他都是好评点」
+  //    上面那批状态列里写的是「当前轮次: 超级」→ 超级；换成「当前轮次: 普通 + 下一轮次: 超级 + 超级刷新状态: 是」→ 好评点
+  check(/获得超级好评点全部奖励/.test(gmOutA), '好评奖励：状态列写着「当前轮次: 超级」→ 超级好评点', gmOutA.slice(0, 40));
+  const gmStatusNormal = [
+    '当前轮次: 普通', '下一轮次: 超级', '下一轮次开始时间: 2026-11-19 12:42:01',
+    '是否成功: 否', '超级刷新状态: 是', '超级解锁状态: 是', '2026-11-19 12:56:35',
+  ];
+  const gmOutE = await runReview(gmRewards.join('\n') + '\n' + gmIds.join('\n') + '\t' + gmStatusNormal.join('\n'));
+  check(/获得好评奖励/.test(gmOutE) && !/超级好评点/.test(gmOutE),
+    '好评奖励：「当前轮次: 普通」时即使有「下一轮次: 超级 / 超级刷新状态: 是」也只是好评点', gmOutE.slice(0, 60));
+  check(/花草灯\*3/.test(gmOutE), '好评奖励：换成普通轮次以后数量照样对（花草灯 3）', gmOutE);
+
   doc.querySelector('input[name="parseMode"][value="resource"]').checked = true;
 
   console.log('--- 2d. 资源类型「选什么就出什么」（已定语义，锁定防漂移） ---');
@@ -528,10 +540,19 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
   $('smartParseBtn').click();
   await sleep(30);
   const reviewNewOut = $('globalResultArea').value;
-  check(/获得超级好评点全部奖励/.test(reviewNewOut) && /椭圆灯笼\*1/.test(reviewNewOut) && /方形灯笼\*1/.test(reviewNewOut),
-    '好评奖励：只给棋子 id 时用物品名表换名字（20504→椭圆灯笼 / 20505→方形灯笼）', reviewNewOut || '(空)');
+  check(/获得好评奖励/.test(reviewNewOut) && !/超级好评点/.test(reviewNewOut)
+    && /椭圆灯笼\*1/.test(reviewNewOut) && /方形灯笼\*1/.test(reviewNewOut),
+    '好评奖励：只给棋子 id 时用物品名表换名字（20504→椭圆灯笼 / 20505→方形灯笼）；只有「下一轮次: 超级」不算超级好评点', reviewNewOut || '(空)');
   check(/在2026\/11\/15 12:13:19/.test(reviewNewOut) && !/下一轮次|超级刷新状态|轮次: /.test(reviewNewOut),
     '好评奖励：时间取领取行，「下一轮次 / 刷新状态」这类说明行不会当奖励', reviewNewOut);
+  // 2026-11-25 用户：带「当前轮次：超级」才是超级好评点
+  $('globalResultArea').value = '';
+  $('smartPasteInput').value = ['当前轮次: 超级', '20504', '20505', '2026-11-15 12:13:19'].join('\n');
+  $('smartParseBtn').click();
+  await sleep(30);
+  const reviewSuperOut = $('globalResultArea').value;
+  check(/获得超级好评点全部奖励/.test(reviewSuperOut) && !/下一轮次|超级刷新状态/.test(reviewSuperOut),
+    '好评奖励：写着「当前轮次: 超级」才是超级好评点', reviewSuperOut);
   doc.querySelector('input[name="parseMode"][value="resource"]').checked = true;
 
   console.log('--- 3. 其他两种解析模式 ---');

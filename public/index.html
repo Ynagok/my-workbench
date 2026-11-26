@@ -8932,8 +8932,9 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
 
                                                 const statsList = [];
                                                 for (let [name, count] of itemCount) statsList.push(`${name}*${count}`);
-                                                // 新版只写「下一轮次: 超级」，所以按「轮次: 超级」认，别只认「当前轮次」
-                                                const isSuper = /轮次[:：]\s*超级/.test(rawText) || rawText.indexOf('超级好评点') !== -1;
+                                                // 2026-11-25 用户：「要带有『当前轮次：超级』才是超级好评点，其他都是好评点」
+                                                // ——「下一轮次: 超级」「超级刷新状态: 是」「超级解锁状态: 是」都不算（那是下一轮 / 开关状态）
+                                                const isSuper = /当前轮次[:：]\s*超级/.test(rawText);
                                                 const result = isSuper
                                                     ? `在${timeStr}，获得超级好评点全部奖励：${statsList.join('，')}`
                                                     : `在${timeStr}，获得好评奖励：${statsList.join('，')}`;
