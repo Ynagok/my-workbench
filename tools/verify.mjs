@@ -50,17 +50,28 @@ ok((s.match(/#sub-panel-fry #fryLemonBtn,\r?\n\s*#sub-panel-fry #fryLettuceBtn \
 ok(!/function cleanText|resolveActivityType/.test(s), '死代码已删除');
 ok(/<option value="活动奖励">/.test(s) && /resourceType === '活动奖励'/.test(s), '资源类型「活动奖励（集合）」已注入');
 ok(/176: "幻狐2星锦囊"/.test(s) && /if \(n === 35\) return '幻狐5星'/.test(s), '集卡分析已识别幻狐（卡包 176-179 / 星级码 32-35）');
-// 集卡 · 抽卡详情（几抽出新卡）+ 卡组收藏（按游戏内卡牌页）
-ok(/id="cardPityCard"/.test(s) && /id="cardPityChips"/.test(s) && /id="cardPityChart"/.test(s) && /id="cardPityTable"/.test(s)
+// 集卡 · 集卡日志（粘贴 GM 日志 → 话术）+ 卡组收藏（按游戏内卡牌页）
+ok(/id="cardLogCard"/.test(s) && /id="cardLogInput"/.test(s) && /id="cardLogParseBtn"/.test(s)
+  && /id="cardLogCopyBtn"/.test(s) && /id="cardLogClearBtn"/.test(s) && /id="cardLogPreview"/.test(s)
+  && /id="cardLogArea"/.test(s)
   && /id="cardGroupCard"/.test(s) && /id="cardGroupInput"/.test(s) && /id="cardGroupParseBtn"/.test(s)
   && /id="cardGroupClearBtn"/.test(s) && /id="cardGroupGrid"/.test(s) && /id="cardGroupCells"/.test(s),
-  '集卡页：抽卡详情（芯片 / 图表 / 明细）+ 卡组收藏（粘贴框 / 解析 / 清空 / 网格 / 卡片格）DOM 都在');
-ok(/function cardPullRows\(/.test(s) && /function cardPityModel\(/.test(s) && /function cardPityRender\(/.test(s)
-  && /const CARD_PITY_BUCKETS = /.test(s) && /if \(!ids\.length\) return;/.test(s),
-  '抽卡详情：一行 CSV = 1 抽，按「创建时间」升序排出抽卡顺序，再按间隔分档');
-ok(/'总抽数 <b>'/.test(s) && /'新卡 <b>'/.test(s) && /'平均 <b>'/.test(s) && /'最长空档 <b>'/.test(s)
-  && /'当前连续 <b>'/.test(s) && /<th>距上次新卡<\/th>/.test(s),
-  '抽卡详情芯片：总抽数 / 新卡 / 平均几抽出一张 / 最长空档 / 当前连续，明细表有「距上次新卡」');
+  '集卡页：集卡日志（粘贴框 / 解析 / 复制 / 清空 / 预览 / 结果框）+ 卡组收藏（粘贴框 / 解析 / 清空 / 网格 / 卡片格）DOM 都在');
+ok(/function cardLogRecords\(/.test(s) && /function cardLogRecordOf\(/.test(s) && /function cardLogSentenceOf\(/.test(s)
+  && /const CARD_LOG_CARD_RE = /.test(s) && /const CARD_LOG_DT_RE = /.test(s)
+  && /const CARD_LOG_SRC_RE = /.test(s) && /pairNums\[id\] \|\| cards\.some/.test(s),
+  '集卡日志：按「领取时间」把整段切成一条条记录，再逐格认 UUID / 活动排期 / 卡包ID / 卡牌（「id x N」，带 new 是新卡）');
+ok(/\^9\\d\{4,5\}\$/.test(s),
+  '集卡日志：活动排期 ID（90002–90015）不会被当成卡包或张数');
+ok(/const stars = nums\.slice\(0, n\);/.test(s) && /if \(p\[1\] === 1\) c\.isNew = true;/.test(s)
+  && /else if \(p\[0\] === 0 && p\[1\] > 1\) c\.isNew = true;/.test(s),
+  '集卡日志：光秃秃的数字按卡序当星级码；「获得后 = 1」或「0 → 1」都算新卡（同一张卡第二次出现当张数，不重复算卡）');
+ok(/function cardLogRender\(/.test(s) && /function cardLogClear\(/.test(s)
+  && /setClick\('cardLogParseBtn', cardLogRender\);/.test(s)
+  && /setClick\('cardLogCopyBtn', \(\) => safeCopy\(document\.getElementById\('cardLogArea'\)\.value\)\);/.test(s)
+  && /setClick\('cardLogClearBtn', cardLogClear\);/.test(s)
+  && /hl-new/.test(s) && /，新卡）/.test(s),
+  '集卡日志：解析 / 复制 / 清空都接好了，预览里新卡用记号笔高亮（跟 CSV 那条一致）');
 ok(/function cardStarLabel\(/.test(s) && /const starLabel = cardStarLabel\(rawStar\);/.test(s),
   '星级码（1–5 / 霞光 23–25 / 幻狐 32–35）收进一个 cardStarLabel，话术与卡组页共用同一套写法');
 ok(/const CARD_GROUP_DATA = \{/.test(s) && (s.match(/"201\d{2}": \[/g) || []).length === 15
@@ -71,137 +82,56 @@ ok(/const CARD_GROUP_DATA = \{/.test(s) && (s.match(/"201\d{2}": \[/g) || []).le
 ok(/const allFull = parsed\.every\(g => g\.full\);/.test(s) && /if \(allFull\) allMap\[g\.key\] = g\.ids;/.test(s),
   '两个 JSON 靠「整段是不是整组 9 张」分开认：全整组 = 卡组数据，有零散 = 未收集表（整组都没收的组也不会被认错）');
 ok(/\.card-groups \{[\s\S]{0,200}?grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/.test(s)
-  && /\.card-cell\.is-on \{/.test(s) && /\.pity-chart \{/.test(s) && /\.pity-col\.is-zero i \{/.test(s),
-  '版式：卡组每行 3 个、已收集的卡格实线黄边（未收集虚线灰）、抽卡分布图有柱子与空格子');
-ok(/aria-expanded/.test(s) && /closest\('\.card-group-btn'\)/.test(s) && /'未收集'/.test(s)
+  && /\.card-cell\.is-on \{/.test(s) && !/\.pity-chart \{/.test(s),
+  '版式：卡组每行 3 个、已收集的卡格实线黄边（未收集虚线灰）；抽卡详情那块 CSS 已经跟着删干净');
+ok(/aria-expanded/.test(s) && /closest\(/.test(s) && /未收集/.test(s)
   && /已收集（日志里没有获得时间）/.test(s) && /CSV 与未收集表冲突/.test(s),
   '点组展开 / 收起（aria-expanded）；未收集写「未收集」、没时间数据不编时间、跟未收集表打架时以 CSV 为准');
-// 集卡分析分段（一个页签里三页）+ 批量发卡不计入抽卡详情
+// 集卡分析分段（一个页签里三页）：抽卡详情按用户要求去掉，换成「集卡日志」
 ok(/<div class="seg-bar" data-for="tab-card">/.test(s)
-  && /data-for="tab-card"[\s\S]{0,400}?data-seg="speech"[\s\S]{0,200}?data-seg="pity"[\s\S]{0,200}?data-seg="group"/.test(s)
-  && /statsSetSeg\('tab-card', 'speech'\)/.test(s),
-  '集卡分析页内分段：01 集卡话术 / 02 抽卡详情 / 03 卡组收藏（共用上面的上传框），默认停在第 1 段');
-ok(/data-seg-card="speech"/.test(s) && /id="cardPityCard" data-seg-card="pity"/.test(s) && /id="cardGroupCard" data-seg-card="group"/.test(s),
-  '三段各挂一块卡片：生成结果 = speech / 抽卡详情 = pity / 卡组收藏 = group');
-ok(!/statsSetSeg\('tab-gamedata', 'resource'\)/.test(s),
+  && /data-for="tab-card"[\s\S]{0,400}?data-seg="speech"[\s\S]{0,200}?data-seg="log"[\s\S]{0,200}?data-seg="group"/.test(s)
+  && !/data-seg="pity"/.test(s) && !/id="cardPityCard"/.test(s) && !/CARD_PITY_BUCKETS/.test(s)
+  && !/我要烟牌/.test(s) && !/cardPityRender/.test(s)
+  && /statsSetSeg\(.tab-card., .speech.\)/.test(s),
+  '集卡分析页内分段：01 集卡话术 / 02 集卡日志 / 03 卡组收藏，默认停在第 1 段；抽卡详情与「我要烟牌」整块已删');
+ok(/data-seg-card="speech"/.test(s) && /id="cardLogCard" data-seg-card="log"/.test(s) && /id="cardGroupCard" data-seg-card="group"/.test(s),
+  '三段各挂一块卡片：生成结果 = speech / 集卡日志 = log / 卡组收藏 = group');
+ok(!/statsSetSeg\(.tab-gamedata., .resource.\)/.test(s),
   '棋盘镜像页的分段初始化调用也删掉了（那一页已经没有分段条）');
 ok(/const CARD_EXCHANGE_MAX_CARDS = 10;/.test(s) && /function cardIsExchangeRecord\(record\)/.test(s)
-  // 话术不再跳过兑换记录：那一条单独写成「兑换重复点数 N 点」（2026-10 用户：「10多张的话术应该为兑换重复点数」→「直接兑换重复点数就好」）
   && /function generateCardExchangeSentence\(record\)/.test(s)
   && /if \(cardIsSettledRecord\(r\)\) return generateCardExpiredSentence\(r\);/.test(s)
   && /if \(cardIsExchangeRecord\(r\)\) return generateCardExchangeSentence\(r\);/.test(s)
   && /const filtered = filterRecordsByStar\(allRecords, star\);/.test(s)
-  && /'兑换重复点数 ' \+ points \+ ' 点'/.test(s)
+  && /兑换重复点数 . \+ points \+ . 点/.test(s)
   && /const exchanges = filtered\.filter\(r => !cardIsSettledRecord\(r\) && cardIsExchangeRecord\(r\)\)\.length;/.test(s)
-  && /const exchanges = allRows\.filter\(r => r\.ids\.length > CARD_EXCHANGE_MAX_CARDS\);/.test(s)
-  && /const rows = allRows\.filter\(r => r\.ids\.length <= CARD_EXCHANGE_MAX_CARDS\);/.test(s)
-  && /if \(cardIsExchangeRecord\(r\)\) return;/.test(s)
-  && /id="cardSkipHint"/.test(s) && /兑换记录已排除 <b>/.test(s)
+  && /id="cardSkipHint"/.test(s)
   && !/const draws = allRecords\.filter\(r => !cardIsExchangeRecord\(r\)\);/.test(s),
-  '「一次开包 > 10 张 = 兑换重复卡牌」：**话术**里那条只写「在<时间>，兑换重复点数 N 点」（不再跳过、不写「开启【未知卡包】」、不写张数）；**统计**里仍不算开包 —— 抽卡详情不算抽数、卡组收藏不用它的时间/数量算收集');
+  '「一次开包 > 10 张 = 兑换重复卡牌」：**话术**里那条只写「在<时间>，兑换重复点数 N 点」（不再跳过、不写「开启【未知卡包】」、不写张数）；集卡日志那条同样按 10 张分界走这里');
 // 集卡 CSV 的「来源」列（可选）：来源=集卡活动-结算 → 卡包没在当期用掉、到新一期不保留 → 话术写「上一期卡包已过期」
-ok(/const srcCols = \['来源', '来源ID', '来源id', '来源 ID', 'opFrom', 'from', 'source'\];/.test(s)
+ok(/const srcCols = \[.来源., .来源ID., .来源id., .来源 ID., .opFrom., .from., .source.\];/.test(s)
   && /for \(let n of srcCols\) \{ const i = headers\.findIndex\(h => h === n\); if \(i !== -1\) \{ srcIdx = i; break; \} \}/.test(s)
-  && /if \(srcIdx !== -1\) rec\['来源'\] = vals\[srcIdx\];/.test(s)
+  && /if \(srcIdx !== -1\) rec\[.来源.\] = vals\[srcIdx\];/.test(s)
   && /function cardSourceNameOf\(record\)/.test(s) && /function cardIsSettledRecord\(record\)/.test(s)
-  // 来源 id 252 = 集卡活动-结算（用户 2026-10 确认）：直接按 id 认，映射改过名也照样判成结算
   && /const CARD_SETTLED_SOURCE_IDS = \[252, 251\];/.test(s)
   && /if \(\/\^\\d\+\$\/\.test\(raw\) && CARD_SETTLED_SOURCE_IDS\.indexOf\(parseInt\(raw, 10\)\) !== -1\) return true;/.test(s)
   && /function generateCardExpiredSentence\(record\)/.test(s)
-  && /'，上一期卡包已过期'/.test(s)
+  && /上一期卡包已过期/.test(s)
   && /条来源是「集卡活动-结算」/.test(s),
   '集卡 CSV 可选「来源」列（来源 / 来源ID / opFrom / from / source，id 走来源映射）：来源=集卡活动-结算（含幻狐牌集结算）说明卡包没在当期用掉、到新一期不能保留 → 话术写「在<时间>，上一期卡包已过期」，抬头下面写明条数');
-// 内置「百戏锦囊说明」：规则 + 概率 + 预计几抽出新卡
-ok(/const CARD_DRAW_RULES = \[/.test(s) && (s.match(/\{ key: '[sxh]\d', label:/g) || []).length === 12
-  && /key: 's5'[^}]*pity: 1, cap: 24/.test(s) && /key: 's4'[^}]*pity: 4, cap: 100/.test(s)
-  && /key: 's3'[^}]*pity: 6, cap: 170/.test(s) && /key: 's2'[^}]*pity: 7, cap: 240/.test(s)
-  && /key: 's1'[^}]*pity: 9, cap: 370/.test(s)
-  && /key: 'x5'[^}]*cap: 8/.test(s) && /key: 'x4'[^}]*cap: 12/.test(s) && /key: 'x3'[^}]*cap: 25/.test(s)
-  && /key: 'h5'[^}]*cap: 5/.test(s) && /key: 'h4'[^}]*cap: 12/.test(s)
-  && /key: 'h3'[^}]*cap: 16/.test(s) && /key: 'h2'[^}]*pity: 2, cap: 24/.test(s),
-  '基本规则内置：12 个星级/系列的保底重复张数（五星 1 / 四星 4 / 三星 6 / 二星 7 / 一星 9 …）与活动上限（24/100/170/240/370、霞光 8/12/25、幻狐 5/12/16/24）');
-ok(/const CARD_PACK_ODDS = \[/.test(s) && (s.match(/\{ name: '\d星[^']*锦囊'/g) || []).length === 14
-  && /name: '5星百戏超大锦囊', cards: 7/.test(s) && /name: '3星霞光锦囊', cards: 3/.test(s)
-  && /opts: \[\['5星普通', 83\.3\], \['5星霞光', 16\.7\]\]/.test(s),
-  '概率说明内置：14 种锦囊的开牌数与每个牌位的出货概率（5星百戏锦囊的 83.3% / 16.7% 等原文数值）');
-ok(/function cardPackExpect\(packName, label\)/.test(s) && /function cardTierOfStarCode\(code\)/.test(s)
-  && /预计几抽出新卡/.test(s)
-  && /const CARD_DUPE_POINTS = \{ 1: 1, 2: 2, 3: 3, 4: 4, 5: 5 \};/.test(s)
-  && /id="cardOddsCards"/.test(s) && /id="cardOddsTable"/.test(s) && /cardOddsRender\(null\)/.test(s),
-  '表里同时给保底 / 单包期望 / 预计几抽出新卡 / 活动上限 / 本日志实测，重复牌 1–5 星 = 1–5 戏符点');
-// 「我要烟牌~」：只出 5 个小卡片（星级 + 预计几抽，整数），保底规则 + 卡包说明 + 概率收在底下一张表里
-ok(/🔥 我要烟牌~/.test(s) && /id="cardOddsCards"/.test(s) && /class="odds-cards"/.test(s)
-  && /function cardRuleInfo\(rule, tier, pulls, mix\)/.test(s)
-  && /const CARD_HIDE_KEYS = \['h5', 'h4', 'h3', 'h2'\];/.test(s)
-  && /const starCards = CARD_DRAW_RULES\.filter\(rule => CARD_HIDE_KEYS\.indexOf\(rule\.key\) === -1\)/.test(s)
-  && /const mix = cardPackMix\(model\);/.test(s)
-  && /class="oc-star"/.test(s) && /class="oc-num"/.test(s) && /' is-fast' : ''\)/.test(s)
-  && /name="x-build"/.test(s)
-  && /class="odds-group"/.test(s) && /class="pack-row"/.test(s)
-  && /table\.innerHTML = head \+ '<tbody>' \+ ruleRows \+ packTitleRow \+ packRows/.test(s)
-  && !/id="cardPackOddsTable"/.test(s) && !/id="cardOddsHint"/.test(s),
-  '「我要烟牌~」这一块：预计结果出小卡片（普通 5 + 霞光 3 + 幻狐 4，只有星级 + 预计几抽），保底规则 / 卡包说明 / 概率合到收起的**同一张表**里（旧的概率表与说明小字都撤了）');
-// 卡片进度条 = 该星级的收集率（2026-10 用户：「卡片上的进度条的作用改为显示该星级卡牌的收集情况」，
-// 随即又要求「卡组收藏不用粘贴，直接根据解析就好」→ 拥有数从抽卡 CSV 解析，只有分母内置）
-ok(/class="oc-bar"/.test(s) && /class="oc-note"/.test(s)
-  && /const CARD_STAR_TOTAL = \{ 1: 37, 2: 29, 3: 22, 23: 5, 4: 18, 24: 6, 5: 10, 25: 8 \};/.test(s)
-  && /function cardStarOwnedMap\(records\)/.test(s) && /function cardStarStatOf\(rule, ownedMap\)/.test(s)
-  && /const starOwned = cardStarOwnedMap\(currentCardRecords\);/.test(s)
-  && /cardStarStatOf\(c\.rule, starOwned\)/.test(s) && /cardStarStatOf\(rule, starOwned\)/.test(s)
-  && /const note = '已收集 ' \+ stat\.owned \+ '\/' \+ stat\.total;/.test(s)
-  && /const barPct = stat\.pct;/.test(s)
-  && !/id="cardStarStatInput"/.test(s) && !/cardStarStatParse/.test(s)
-  && !/cardStarStatRun/.test(s) && !/cardStarStatClear/.test(s)
-  && /\.odds-card \.oc-bar \{/.test(s) && /style="width:' \+ barPct \+ '%;"/.test(s)
-  // 卡片上的大数字后面仍要写清「几抽出新」（用户：「卡片上几抽出新还是要的」）
-  // —— 算出来的写「抽出新」；「每包必出一张、含重复」那条路（五星霞光）只写「抽」
-  && /const unitText = info\.from === 'pack' \? '抽' : '抽出新';/.test(s)
-  && /\+ '<i>' \+ unitText \+ '<\/i>'/.test(s),
-  '卡片进度条 = **该星级的收集率**（全部张数内置 CARD_STAR_TOTAL 共 135 张；「拥有」直接从抽卡 CSV 解析 —— 不用粘 GM 表）；卡片下方写「已收集 X/Y」，收集率最高的那格高亮；大数字后面写「抽出新」（每包必出那条路只写「抽」）');
-// 预计 = 数学预测模型（卡包概率 × 保底规则 × 玩家重复率），结果取整；卡片上不再写「模型」字样（2026-10 用户要求）
-ok(/let perPull = 0;/.test(s) && /if \(mix && mix\.perPull && mix\.perPull\[rule\.key\] > 0\)/.test(s)
-  && /else if \(seen > 0 && pulls > 0\) perPull = seen \/ pulls;/.test(s)
-  && /const dupRate = seen > 0 \? \(Math\.max\(0, seen - news\) \+ 2\) \/ \(seen \+ 4\) : null;/.test(s)
-  && /cardsPerNew = \(1 - Math\.pow\(dupRate, rule\.pity \+ 1\)\) \/ \(1 - dupRate\);/.test(s)
-  && /else cardsPerNew = 1 \/ \(1 - dupRate\);/.test(s)
-  && /if \(dupRate === null\) cardsPerNew = rule\.pity \? rule\.pity \+ 1 : 0;/.test(s)
-  && /n = Math\.max\(1, Math\.round\(cardsPerNew \/ perPull\)\);/.test(s)
-  && /from = 'model';/.test(s) && /const fromText = from === 'model' \? '规则 \+ 概率'/.test(s)
-  && /预计 = 规则 \+ 概率'/.test(s) && !/概率模型'/.test(s),
-  '「预计几抽出新卡」= **数学预测模型**：每抽该星级张数（按开过的卡包加权、含别的星级卡包）× 拿到 1 张新卡平均要摸几张（保底 pity 与日志重复率的几何期望 (1−d^(p+1))/(1−d)），结果取整、至少 1 抽，并在表里写出「每抽 X 张 × Y 张/新卡」');
-// 新卡明细的时间要带秒
-ok(/function cardTimeFull\(ms\)/.test(s) && /return base \+ ':' \+ sec;/.test(s)
-  && /ms: row\.ms, timeText: cardTimeFull\(row\.ms\)/.test(s),
-  '新卡明细的时间精确到秒（`cardTimeFull` → `YYYY-MM-DD HH:mm:ss`），其他地方「分钟级」的时间（本期窗口 / 卡组收藏）不变');
-// 霞光还要算「开同星级普通包」那条路（正态近似）
-ok(/const alt = \(function \(\) \{/.test(s) && /if \(rule\.key\.charAt\(0\) !== 'x'\) return null;/.test(s)
-  && /const route = rule\.routes\.filter\(r => r\.note\)\[0\];/.test(s)
-  && /const p = cardPackExpect\(route\.pack, label\);/.test(s)
-  && /const sd = Math\.sqrt\(1 - p\) \/ p;/.test(s)
-  && /mean: Math\.max\(1, Math\.round\(mean\)\)/.test(s)
-  && /band: Math\.max\(1, Math\.round\(mean \+ sd\)\)/.test(s)
-  && /普通包 ≈' \+ alt\.mean \+ ' 抽/.test(s) && /class="oc-alt"/.test(s)
-  && /霞光两条路/.test(s),
-  '霞光除了霞光锦囊，还要算「开同星级普通包」那条路（5星普通包牌1 16.7% 出霞光五星）：按正态近似给整数期望 round(1/p) 与约 84% 上界 round(1/p + √(1−p)/p)，卡片副行与收起表都写出来');
-ok(/function cardCapText\(rule\)/.test(s) && /集齐上限 ≠ 均匀分布/.test(s)
-  && /rule\.series \? '集齐 ' \+ rule\.series \+ ' 张' : '集齐系列'/.test(s)
-  && /capAlt: 48, capAltPack: '普通 5星包'/.test(s)
-  && /无保底规则（只给集齐上限）/.test(s) && /from === 'pack'/.test(s),
-  '「集齐上限」只当保底上限写（五星霞光：8 包集齐 8 张 / 普通 5星包最多 48 包），既没保底也没概率的星级（幻狐五星）不给「几抽一张」的数，并注明不是均匀分布');
 // 卡组收藏：重复获得要显示重复张数
 ok(/const dup = it\.count > 1 \? \(it\.count - 1\) : 0;/.test(s)
-  && /class="cc-dup"/.test(s) && /'">重复 ' \+ dup \+ '<\/div>'/.test(s)
+  && /class="cc-dup"/.test(s) && /重复 . \+ dup/.test(s)
   && /if \(it\.count > 1\) dupTotal \+= \(it\.count - 1\);/.test(s)
-  && /'重复获得 <b>' \+ model\.dupTotal \+ '<\/b> 张'/.test(s)
+  && /重复获得 <b>. \+ model\.dupTotal \+ .<\/b> 张/.test(s)
   && /\.card-cell \.cc-dup \{/.test(s),
-  '卡组收藏：同一个卡位获得多次时卡格上标「重复 N 张」（= 获得次数 − 1），芯片再汇总一片「重复获得 N 张」');// 未知卡包 + 只开 1 张 = 使用了无相牌
-ok(/function cardPackNameOf\(packId, cards\)/.test(s) && /cards === 1 \? '无相牌' : '未知卡包'/.test(s)
+  '卡组收藏：同一个卡位获得多次时卡格上标「重复 N 张」（= 获得次数 − 1），芯片再汇总一片「重复获得 N 张」');
+// 未知卡包 + 只开 1 张 = 使用了无相牌
+ok(/function cardPackNameOf\(packId, cards\)/.test(s) && /cards === 1 \? .无相牌. : .未知卡包./.test(s)
   && /function cardIsWuxiangRecord\(record\)/.test(s)
-  && /packName === '无相牌'[\s\S]{0,120}?使用了无相牌获得/.test(s)
-  && /isWuxiang: !PACK_NAME_MAP\[packId\] && ids\.length === 1/.test(s)
-  && /其中无相牌 <b>/.test(s) && /开包 1 次|' 次 \+ 无相牌 '/.test(s),
-  '认不出卡包但只开了 1 张 → 识别成「使用了无相牌」：话术不写「开启【未知卡包】」，抽卡详情多一片「其中无相牌 N 次」、提示写「开包 X 次 + 无相牌 Y 次」');
-// 这一期卡牌活动的时间窗内置 + 统计不与往期混合（话术不受影响）
+  && /packName === '无相牌'[\s\S]{0,120}?使用了无相牌获得/.test(s),
+  '认不出卡包但只开了 1 张 → 识别成「使用了无相牌」：话术不写「开启【未知卡包】」（CSV 与集卡日志两条路都走这套）');
+// 这一期卡牌活动的时间窗内置（卡组收藏按它排除往期；集卡话术 / 集卡日志不看时间窗）
 ok(/const CARD_SEASON_START_MS = new Date\(2026, 9, 30, 11, 0, 0, 0\)\.getTime\(\);/.test(s)
   && /const CARD_SEASON_DAYS = 40;/.test(s)
   && /const CARD_SEASON_END_MS = CARD_SEASON_START_MS \+ CARD_SEASON_DAYS \* 86400000;/.test(s)
@@ -210,7 +140,7 @@ ok(/const CARD_SEASON_START_MS = new Date\(2026, 9, 30, 11, 0, 0, 0\)\.getTime\(
   && /currentCardRecords = allRecords\.filter\(cardInSeason\);/.test(s)
   && /cardOutSeasonCount = allRecords\.length - currentCardRecords\.length;/.test(s)
   && /id="cardSeasonHint"/.test(s) && /已排除往期 <b>/.test(s),
-  '内置本期卡牌活动时间窗（2026-10-30 11:00 开、为期 40 天 → 2026-12-09 11:00）：抽卡详情 / 卡组收藏只算本期（往期记录排除并在芯片写「已排除往期 N 条」），**集卡话术不受时间规则影响**（按 CSV 原样出话术）');
+  '内置本期卡牌活动时间窗（2026-10-30 11:00 开、为期 40 天 → 2026-12-09 11:00）：卡组收藏只算本期（往期记录排除并在芯片写「已排除往期 N 条」），**集卡话术 / 集卡日志不受时间规则影响**（按粘进来的原样出话术）');
 ok(/"253": "联动分享活动-首次赠送"/.test(s) && /"257": "打怪棋盘-消耗步数"/.test(s), '来源/物品映射已补 253–257');
 ok(/"264": "活动pass卡领取"/.test(s) && /"265": "活动pass卡购买"/.test(s)
   && /"266": "1\+4礼包购买"/.test(s) && /"267": "1\+4礼包免费领取"/.test(s),

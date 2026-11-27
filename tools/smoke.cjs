@@ -738,19 +738,21 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
   $('applyFilterBtn').click();
   await sleep(100);
 
-  console.log('--- 8b-2. 集卡 · 抽卡详情（几抽出新卡）+ 卡组收藏（15 组 × 9 张） ---');
+  console.log('--- 8b-2. 集卡 · 集卡日志（粘贴 GM 日志 → 话术）+ 卡组收藏（15 组 × 9 张） ---');
   const postsBeforeCard2 = posts.length;
-  // 集卡分析分三段：集卡话术 / 抽卡详情 / 卡组收藏（共用上面的上传框）
+  // 集卡分析分三段：集卡话术 / 集卡日志 / 卡组收藏（共用上面的上传框）
   const cardSegBtns = [...$('tab-card').querySelectorAll('.seg-btn')];
   const cardSegOn = () => [...$('tab-card').querySelectorAll('[data-seg-card]')]
     .filter(el => el.classList.contains('seg-on')).map(el => el.dataset.segCard).join(',');
-  check(cardSegBtns.length === 3 && cardSegBtns.map(b => b.dataset.seg).join(',') === 'speech,pity,group'
+  check(cardSegBtns.length === 3 && cardSegBtns.map(b => b.dataset.seg).join(',') === 'speech,log,group'
     && $('tab-card').dataset.seg === 'speech' && cardSegOn() === 'speech',
-    '集卡分析分三段（集卡话术 / 抽卡详情 / 卡组收藏），默认只显示「集卡话术」', cardSegOn());
+    '集卡分析分三段（集卡话术 / 集卡日志 / 卡组收藏），默认只显示「集卡话术」', cardSegOn());
+  check(!$('cardPityCard') && !$('cardOddsCards') && !/抽卡详情|我要烟牌/.test($('tab-card').textContent),
+    '抽卡详情 + 我要烟牌整块已去掉（DOM 里都没有了）');
   cardSegBtns[1].click();
   await sleep(60);
-  check($('tab-card').dataset.seg === 'pity' && cardSegOn() === 'pity' && $('cardPityCard').classList.contains('seg-on'),
-    '点「抽卡详情」→ 只显示抽卡详情那一块', cardSegOn());
+  check($('tab-card').dataset.seg === 'log' && cardSegOn() === 'log' && $('cardLogCard').classList.contains('seg-on'),
+    '点「集卡日志」→ 只显示集卡日志那一块', cardSegOn());
   cardSegBtns[2].click();
   await sleep(60);
   check($('tab-card').dataset.seg === 'group' && cardSegOn() === 'group' && $('cardGroupCard').classList.contains('seg-on'),
@@ -758,8 +760,70 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
   cardSegBtns[0].click();
   await sleep(60);
   check($('tab-card').dataset.seg === 'speech' && cardSegOn() === 'speech', '点回「集卡话术」');
-  // 故意把 CSV 行打乱：验证按「创建时间」排成抽卡顺序
-  // 最后一行是「兑换重复卡牌」（一次 61 张、卡包认不出、时间是 10:30，比真正的获得时间晚）
+
+  // ---- 集卡日志：用户 2026-11-26 给的真日志（GM「集卡日志」里的「集卡活动-开卡包」，一列一列粘出来）----
+  const cardLogOne = [
+    '66669147\t90015\t157\t2010105 x 1',
+    '2010308 x 1',
+    '2011302 x 1 new',
+    '2011404 x 1',
+    '1', '2', '3', '4',
+    '2010105 x 20', '2010308 x 6', '2011302 x 0', '2011404 x 1',
+    '2010105 x 21', '2010308 x 7', '2011302 x 1', '2011404 x 2',
+    '集卡活动-开卡包\t2026-11-26 22:24:53\t',
+  ].join('\n');
+  $('cardLogInput').value = cardLogOne;
+  $('cardLogParseBtn').click();
+  await sleep(60);
+  const logOut = $('cardLogArea').value;
+  check(/^在2026\/11\/26 22:24:53，开启【4星百戏锦囊】获得4张卡牌，分别为/.test(logOut)
+    && (logOut.match(/组第\d{2}张（/g) || []).length === 4,
+    '集卡日志：1 条开卡记录 → 1 句话（4星百戏锦囊 · 4 张卡 · 时间是领取时间）', logOut);
+  check(/01组第05张（1星，重复）/.test(logOut) && /03组第08张（2星，重复）/.test(logOut)
+    && /13组第02张（3星，新卡）/.test(logOut) && /14组第04张（4星，重复）/.test(logOut),
+    '星级码按卡序对上（1/2/3/4 星）；带 new 的那张写「新卡」，其余写「重复」', logOut);
+  check(/认了 1 条开卡记录 · 4 张卡（其中新卡 1 张）/.test($('cardLogHint').textContent),
+    '提示里写清认了几条记录 / 几张卡 / 几张新卡', $('cardLogHint').textContent);
+  check(/<mark class="hl-new">13组第02张（3星，新卡）<\/mark>/.test($('cardLogPreview').innerHTML),
+    '预览里新卡用记号笔高亮', $('cardLogPreview').innerHTML.slice(0, 120));
+
+  // 同一批数据「一行一整条」（全 tab 分隔）也要认
+  $('cardLogInput').value = '66565204\t90015\t153\t2010402 x 1\t2010503 x 1\t2010902 x 1\t1\t1\t2\t2010402 x 9\t2010503 x 1\t2010902 x 4\t2010402 x 10\t2010503 x 2\t2010902 x 5\t集卡活动-开卡包\t2026-11-26 22:19:13';
+  $('cardLogParseBtn').click();
+  await sleep(60);
+  const logOneLine = $('cardLogArea').value;
+  check(/^在2026\/11\/26 22:19:13，开启【2星百戏锦囊】获得3张卡牌/.test(logOneLine)
+    && /04组第02张（1星，重复）/.test(logOneLine) && /09组第02张（2星，重复）/.test(logOneLine),
+    '一行一整条（全 tab 分隔）照样认：2星百戏锦囊 · 3 张卡', logOneLine);
+
+  // 两条记录 → 两句话（各自的时间 / 卡包）
+  $('cardLogInput').value = cardLogOne + '\n' + cardLogOne.replace('66669147', '66668837');
+  $('cardLogParseBtn').click();
+  await sleep(60);
+  check($('cardLogArea').value.split('\n\n').filter(x => x.trim()).length === 2
+    && /认了 2 条开卡记录 · 8 张卡/.test($('cardLogHint').textContent),
+    '粘两条记录 → 两句（一句一条，按时间先后）', String($('cardLogArea').value.split('\n\n').length));
+
+  // 一包 11 张（没有星级码）→ 按兑换写，不瞎编点数
+  const manyCards = [];
+  for (let i = 1; i <= 11; i++) manyCards.push('20101' + String(i).padStart(2, '0') + ' x 1');
+  $('cardLogInput').value = '90015\t157\t' + manyCards.join('\n') + '\n集卡活动-开卡包\t2026-11-26 22:30:00';
+  $('cardLogParseBtn').click();
+  await sleep(60);
+  check(/^在2026\/11\/26 22:30:00，兑换重复卡牌 11 张$/.test($('cardLogArea').value),
+    '一次 11 张（超过开包上限）→ 按「兑换重复卡牌 11 张」写，不当开包', $('cardLogArea').value);
+
+  $('cardLogInput').value = '随便写点什么';
+  $('cardLogParseBtn').click();
+  await sleep(60);
+  check($('cardLogArea').value === '' && /没认出集卡日志/.test($('cardLogHint').textContent),
+    '认不出来时只提示、不乱出话术', $('cardLogHint').textContent);
+  $('cardLogClearBtn').click();
+  await sleep(60);
+  check($('cardLogInput').value === '' && $('cardLogArea').value === '' && $('cardLogPreview').innerHTML === '',
+    '清空 → 输入框 / 结果框 / 预览都清掉');
+
+  // 集卡话术（CSV）那条不变：故意把行打乱，最后一条是「兑换重复卡牌」（一次 61 张）
   const batchIds = [2010101];
   for (let i = 1; i <= 60; i++) batchIds.push(9900000 + i);
   const batchAfter = '{' + batchIds.map(id => id + ':1').join(',') + '}';
@@ -776,108 +840,16 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
   $('uploadCsvBtn').click();
   await sleep(250);
 
-  const pityChips = () => $('cardPityChips').textContent;
-  check(!!$('cardPityCard') && !!$('cardPityChart') && !!$('cardPityTable') && !!$('cardGroupGrid'),
-    '集卡页有「抽卡详情」（芯片 / 图表 / 明细表）与「卡组收藏」（网格）');
-  check(/总抽数\s*5/.test(pityChips()) && /新卡\s*4\s*张/.test(pityChips()),
-    '抽卡详情：总抽数 5 · 新卡 4 张（那一行 61 张的兑换记录没算进去）', pityChips());
-  check(/兑换记录已排除\s*1\s*条（61 张）/.test(pityChips()) && /没算进抽数/.test($('cardPityHint').textContent),
-    '一次开包 61 张 = 兑换重复卡牌 → 抽卡详情排除，芯片与提示都写出来', pityChips());
   check(/1 条是「兑换重复卡牌」/.test($('cardSkipHint').textContent) && $('recordCount').textContent === '6'
     && /兑换重复点数写/.test($('cardSkipHint').textContent),
     '集卡话术不再跳过兑换记录（6 条：5 条开包 + 1 条兑换），抬头下面写明那条按「兑换重复点数」写',
     $('cardSkipHint').textContent + ' / ' + $('recordCount').textContent);
-  // 一次开包 61 张（星级 [1]）→ 话术只写「兑换重复点数 61 点」，不再写成「开启【未知卡包】获得 61 张卡牌」
   const cardSentences = $('cardResultArea').value.split('\n\n');
   const exSentence = cardSentences[cardSentences.length - 1] || '';
   check(/^在2026\/11\/01 10:30:00，兑换重复点数 61 点$/.test(exSentence)
     && !/未知卡包/.test(exSentence) && !/开启/.test(exSentence) && !/张/.test(exSentence),
     '10 多张的记录话术 = 「在<时间>，兑换重复点数 P 点」（P = 星级 × 张数），直接写点数、不写卡包也不写张数',
     exSentence);
-  check(/平均\s*1\.3\s*抽/.test(pityChips()), '平均 1.3 抽出一张新卡（5 抽 ÷ 4 张）', pityChips());
-  check(/最长空档\s*2\s*抽/.test(pityChips()) && /当前连续\s*0\s*抽/.test(pityChips()),
-    '最长空档 2 抽 · 当前连续 0 抽（最后一抽就出了新卡）', pityChips());
-  const pityCols = [...$('cardPityChart').querySelectorAll('.pity-col')];
-  check(pityCols.length === 5 && pityCols[0].querySelector('b').textContent === '1'
-    && pityCols[1].querySelector('b').textContent === '3',
-    '「几抽出新卡」分布图：5 个分档，1 抽档 1 张 / 2 抽档 3 张',
-    pityCols.map(c => c.textContent).join(' | '));
-  const pityRows = [...$('cardPityTable').querySelectorAll('tbody tr')];
-  check(pityRows.length === 4, '新卡明细 4 行', String(pityRows.length));
-  check(pityRows.map(r => r.children[0].textContent).join(',') === '1,3,5,5',
-    '明细按 CSV 时间重排（乱序 CSV → 第 1/3/5/5 抽）', pityRows.map(r => r.children[0].textContent).join(','));
-  check(pityRows[2].children[1].textContent === '01组第03张' && pityRows[2].children[3].textContent === '2 抽',
-    '同一抽里出两张新卡：组/张号与「距上次新卡 2 抽」都对',
-    pityRows[2].textContent);
-  check(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(pityRows[0].children[4].textContent)
-    && pityRows[0].children[4].textContent === '2026-11-01 10:00:00',
-    '新卡明细的时间带秒（2026-11-01 10:00:00）', pityRows[0].children[4].textContent);
-
-  // 内置「百戏锦囊说明」：预计几抽出新卡 = 5 个小卡片，规则 / 卡包说明 / 概率收在底下一张表里
-  check(/我要烟牌/.test($('cardPityCard').textContent)
-    && ![...$('cardPityCard').querySelectorAll('label .card-sub')].some(el => /百戏锦囊说明/.test(el.textContent)),
-    '这一块的标题就叫「我要烟牌~」，标题底下那行小字不显示');
-  const oddsCards = [...$('cardOddsCards').querySelectorAll('.odds-card')];
-  check(oddsCards.length === 8 && oddsCards.every(c => /^(霞光)?[一二三四五]星(\d+(抽出新|抽)已收集 \d+\/\d+)(普通包 ≈\d+ 抽\/张（含重复）)?$/.test(c.textContent))
-    && oddsCards[0].textContent === '五星2抽出新已收集 0/10' && oddsCards[1].textContent === '四星8抽出新已收集 1/18'
-    && oddsCards[2].textContent === '三星2抽出新已收集 3/22' && oddsCards[3].textContent === '二星6抽出新已收集 0/29'
-    && oddsCards[4].textContent === '一星6抽出新已收集 0/37',
-    '预计卡片：普通 5 个星级都在（五星 2 / 四星 8 / 三星 2 / 二星 6 / 一星 6），大数字后面写「抽出新」、全是整数；'
-    + '「已收集」按这份 CSV 解析（四星 1 张 / 三星 3 张）',
-    oddsCards.map(c => c.textContent).join(' | '));
-  check(oddsCards[5].textContent === '霞光五星1抽已收集 0/8普通包 ≈6 抽/张（含重复）' && oddsCards[6].textContent === '霞光四星2抽出新已收集 0/6普通包 ≈13 抽/张（含重复）'
-    && oddsCards[7].textContent === '霞光三星5抽出新已收集 0/5普通包 ≈15 抽/张（含重复）',
-    '霞光两条路都算：霞光锦囊 1 / 2 / 5 抽，普通包（正态近似）≈6 / 13 / 15 抽；'
-    + '五星霞光是「每包必出一张（含重复）」→ 只写「1抽」，四星/三星是算出来的 →「2/5 抽出新」',
-    oddsCards.slice(5, 8).map(c => c.textContent).join(' | '));
-  check(!/幻狐/.test($('cardOddsCards').textContent) && !/幻狐/.test($('cardOddsTable').textContent),
-    '幻狐暂时不展示：卡片和收起表里都没有幻狐（数据还留在 CARD_DRAW_RULES 里）');
-  check(!/保底/.test($('cardOddsCards').textContent) && !$('cardOddsHint') && !$('cardPackOddsTable'),
-    '卡片里不再塞保底 / 期望 / 上限，底下那段说明小字与旧的概率表都撤了');
-  const barWidths0 = oddsCards.map(c => c.querySelector('.oc-bar i').style.width);
-  const fastCards0 = [...$('cardOddsCards').querySelectorAll('.odds-card.is-fast')];
-  check(barWidths0.slice(0, 5).join(',') === '0%,6%,14%,0%,0%' && barWidths0.slice(5).every(w => w === '0%')
-    && fastCards0.length === 1 && fastCards0[0].querySelector('.oc-star').textContent === '三星',
-    '进度条 = 该星级的收集率，直接按 CSV 解析：三星 3/22 = 14% 最满、四星 1/18 = 6%、其余 0%，最满那格带 is-fast',
-    barWidths0.join(' | '));
-  check(!$('cardStarStatInput') && !$('cardStarStatBtn') && !$('cardStarStatClearBtn') && !$('cardStarStatHint')
-    && !/各星级收集情况/.test($('cardGroupCard').textContent),
-    '卡组收藏里不再有「各星级收集情况」的粘贴框 / 按钮（收集情况直接按解析算，不用粘 GM 表）');
-  check(/预计 = 规则 \+ 概率(?!模型)/.test($('cardOddsChips').textContent) && !/模型/.test($('cardOddsChips').textContent),
-    '口径芯片写成「预计 = 规则 + 概率」（卡片上不再出现「模型」字样）', $('cardOddsChips').textContent);
-  // 收起来的那一张表：8 条保底规则（幻狐先不展示）+ 14 种锦囊概率
-  const oddsRows = () => [...$('cardOddsTable').querySelectorAll('tbody tr')]
-    .filter(tr => !tr.classList.contains('odds-group') && !tr.classList.contains('pack-row'));
-  const oddsRow = (label) => oddsRows().filter(tr => tr.children[0].textContent === label)[0] || { textContent: '' };
-  const oddsSheet = $('cardOddsTable').closest('details.stat-fold');
-  check(!!oddsSheet && oddsSheet.open === false && oddsRows().length === 8
-    && /预计几抽出新卡/.test($('cardOddsTable').textContent),
-    '保底规则 8 条（普通 5 + 霞光 3，幻狐先不展示）收在底下的 details.stat-fold 里，默认不展开', String(oddsRows().length));
-  check(/2 抽（规则 \+ 概率）/.test(oddsRow('五星普通').textContent)
-    && /每抽 0\.833 张 × 2 张\/新卡（没重复率数据，按保底最坏算）/.test(oddsRow('五星普通').textContent),
-    '五星普通：没出过五星新卡 → 按概率模型（每抽 0.83 张 × 保底最坏 2 张/新卡）≈ 2 抽', oddsRow('五星普通').textContent);
-  check(/6 抽（规则 \+ 概率）/.test(oddsRow('一星普通').textContent)
-    && /8 抽（规则 \+ 概率）/.test(oddsRow('四星普通').textContent),
-    '一星普通 6 抽 · 四星普通 8 抽（都是模型算出来的整数，且标了依据）', oddsRow('一星普通').textContent);
-  check(/1 抽（每包必出，重复也算）/.test(oddsRow('五星霞光').textContent)
-    && /普通包 ≈6 抽\/张（牌1 16\.7%，\*\*含重复\*\*；约 84% 要 11 抽；集齐 8 张最坏 48 包）/.test(oddsRow('五星霞光').textContent)
-    && /8 包集齐 8 张 · 普通 5星包最多 48 包/.test(oddsRow('五星霞光').textContent),
-    '五星霞光两条路：霞光锦囊每包必出 1 抽 · 开 5 星普通包（牌1 16.7%）正态近似 ≈6 抽、约 84% 要 11 抽',
-    oddsRow('五星霞光').textContent);
-  check(/普通包 ≈13 抽\/张（牌1 7\.7%/.test(oddsRow('四星霞光').textContent)
-    && /普通包 ≈15 抽\/张（牌1 6\.7%/.test(oddsRow('三星霞光').textContent),
-    '霞光四星 / 三星同样把普通包那条路算进来（≈13 / ≈15 抽）',
-    oddsRow('四星霞光').textContent);
-  check(/3 张新卡 \/ 出现 5 次/.test(oddsRow('三星普通').textContent),
-    '本日志实测列写清明细：三星普通 3 张新卡 / 出现 5 次', oddsRow('三星普通').textContent);
-  const packRows = [...$('cardOddsTable').querySelectorAll('tbody tr.pack-row')];
-  check(packRows.length === 14 && /卡包说明 · 每种锦囊的出货概率/.test($('cardOddsTable').textContent)
-    && /5星百戏超大锦囊/.test($('cardOddsTable').textContent)
-    && /83\.3%/.test($('cardOddsTable').textContent) && /牌2–4：/.test($('cardOddsTable').textContent),
-    '保底规则 + 卡包说明 + 概率在同一张表里（14 种锦囊按原文数值，含 83.3% / 牌2–4 这种合并牌位）',
-    String(packRows.length));
-  check(/百戏锦囊说明/.test($('cardOddsChips').textContent) && /戏符/.test($('cardOddsChips').textContent),
-    '这一块上方写清数据来源与戏符点口径', $('cardOddsChips').textContent);
 
   const groupBtns = () => [...$('cardGroupGrid').querySelectorAll('.card-group-btn')];
   const groupBtn = (key) => groupBtns().filter(b => b.dataset.group === key)[0];
@@ -930,7 +902,6 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
     && groupBtn('20102').querySelector('.cg-count').textContent === '9/9',
     '卡组数据内置：CSV 里没有 20102 的卡也能画出 9 张；未收集表没提这组 → 按「不在表里 = 已获得」算 9/9',
     groupBtn('20102').textContent);
-  // 卡组数据已内置：只粘「未收集」就够
   $('cardGroupInput').value = JSON.stringify(unGroups);
   $('cardGroupParseBtn').click();
   await sleep(80);
@@ -938,7 +909,6 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
   check(groupBtn('20101').querySelector('.cg-count').textContent === '8/9'
     && groupBtn('20116').querySelector('.cg-count').textContent === '0/9',
     '20101 组 8/9（只有 2010105 未收集）· 20116 组 0/9', groupBtn('20101').textContent);
-  // 把「卡组数据」也一起粘进来（老习惯）→ 仍然认，组数不变
   $('cardGroupInput').value = JSON.stringify(allGroups) + '\n' + JSON.stringify(unGroups);
   $('cardGroupParseBtn').click();
   await sleep(80);
@@ -961,19 +931,13 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
   check(/开启【幻狐2星锦囊】获得1张卡牌/.test(wxAll) && /使用了无相牌获得1张卡牌/.test(wxAll)
     && !/未知卡包/.test(wxAll),
     '未知卡包 + 只开 1 张 → 话术写成「使用了无相牌」（不再显示「未知卡包」）', wxAll);
-  check(/总抽数\s*2/.test(pityChips()) && /其中无相牌\s*1\s*次/.test(pityChips())
-    && /开包 1 次 \+ 无相牌 1 次/.test($('cardPityHint').textContent),
-    '抽卡详情把这一条记成「无相牌 1 次」：总抽数 2（开包 1 + 无相牌 1）',
-    pityChips() + ' / ' + $('cardPityHint').textContent);
   // 本期卡牌活动的时间窗是内置的：2026-10-30 11:00 开、为期 40 天 → 2026-12-09 11:00
   check(/本期卡牌活动：2026-10-30 11:00 – 2026-12-09 11:00（40 天）/.test($('cardSeasonHint').textContent)
-    && /集卡话术不受时间规则影响/.test($('cardSeasonHint').textContent),
-    '上传框上方内置本期时间窗（2026-10-30 11:00 开、为期 40 天 → 2026-12-09 11:00），并写明话术不受它影响',
+    && /集卡话术 \/ 集卡日志不受时间规则影响/.test($('cardSeasonHint').textContent),
+    '上传框上方内置本期时间窗（2026-10-30 11:00 开、为期 40 天 → 2026-12-09 11:00），并写明话术 / 日志不受它影响',
     $('cardSeasonHint').textContent);
-  check(/本期\s*10-30 11:00 → 12-09 11:00/.test(pityChips())
-    && /本期\s*10-30 11:00 → 12-09 11:00/.test($('cardGroupChips').textContent),
-    '抽卡详情与卡组收藏的芯片都写明本期时间窗',
-    pityChips() + ' / ' + $('cardGroupChips').textContent);
+  check(/本期\s*10-30 11:00 → 12-09 11:00/.test($('cardGroupChips').textContent),
+    '卡组收藏的芯片写明本期时间窗', $('cardGroupChips').textContent);
   // 统计不吃往期（窗口前 / 窗口后都不算这一期；窗口开头 11:00 那一条算本期），但话术照出
   const seasonCsv = [
     '卡包ID,卡包星级,after,创建时间',
@@ -989,27 +953,8 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
   check($('recordCount').textContent === '5' && !/往期/.test($('cardSkipHint').textContent),
     '集卡话术不受时间规则影响：混合 CSV 里 5 条（含 3 条往期）都出话术，抬头不写「往期」',
     $('recordCount').textContent + ' / ' + $('cardSkipHint').textContent);
-  check(/总抽数\s*2/.test(pityChips()) && /已排除往期\s*3\s*条/.test(pityChips()),
-    '抽卡详情只算本期 2 抽（10-30 11:00 那条算、12-09 11:00 那条不算），芯片写「已排除往期 3 条」', pityChips());
   check(/已排除往期\s*3\s*条/.test($('cardGroupChips').textContent),
     '卡组收藏也不掺往期：芯片写「已排除往期 3 条」', $('cardGroupChips').textContent);
-  // 预计要按「玩家实际开过的卡包组合」加权：**别的星级卡包也会掉这个星级**（5星包会掉 4/3/2/1 星）
-  const mixCsv = [
-    '卡包ID,卡包星级,after,创建时间',
-    '159,[4],{2010107:1},2026-11-03 10:00:00',
-    '159,[4],{2010107:0},2026-11-03 10:01:00',
-    '159,[4],{2010108:0},2026-11-03 10:02:00',
-    '159,[4],{2010109:0},2026-11-03 10:03:00',
-  ].join('\n');
-  Object.defineProperty($('csvFileInput'), 'files', { value: [new window.File([mixCsv], 'mix.csv', { type: 'text/csv' })], configurable: true });
-  $('uploadCsvBtn').click();
-  await sleep(250);
-  const mixTexts = [...$('cardOddsCards').querySelectorAll('.odds-card')].map(c => c.textContent);
-  check(mixTexts[0] === '五星2抽出新已收集 0/10' && mixTexts[1] === '四星2抽出新已收集 3/18'
-    && mixTexts[2] === '三星27抽出新已收集 0/22' && mixTexts[3] === '二星10抽出新已收集 0/29'
-    && /规则 \+ 概率/.test($('cardOddsTable').textContent),
-    '只开 5星百戏锦囊时，五星/三星/二星/一星也有预计（5星包掉的低星按概率算进来了）；重传 CSV 后收集情况自动跟着变（四星 3/18）',
-    mixTexts.join(' | '));
   // CSV 带「来源」列：来源 = 集卡活动-结算（id 252 或直接写名字）→ 说明卡包没在当期用掉，话术写「上一期卡包已过期」
   const settledCsv = [
     '卡包ID,卡包星级,after,创建时间,来源',
@@ -1027,7 +972,7 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
     && /^在2026\/12\/20 10:01:00，开启【5星百戏锦囊】获得2张卡牌/.test(settledSents[1]),
     '来源不是结算的那条照旧写开包话术；抬头下面写明有 1 条结算记录按「上一期卡包已过期」写',
     $('cardSkipHint').textContent + ' | ' + settledSents[1]);
-  check(posts.length === postsBeforeCard2, '抽卡详情 / 卡组收藏全程只在本机（0 请求）',
+  check(posts.length === postsBeforeCard2, '集卡日志 / 集卡话术 / 卡组收藏全程只在本机（0 请求）',
     posts.slice(postsBeforeCard2).map(p => p.url).join(' | '));
 
   console.log('--- 8c. 客服生涯：日报自动归档 / 粘贴导入 / 统计口径 ---');
