@@ -220,11 +220,16 @@ ok(/data-tab="career"/.test(s) && /id="tab-career"/.test(s), '客服生涯标签
   // 海外日报的数值字段必须被海外侧项一一覆盖（SDk / 邮箱 三项明细也算覆盖）
   const sdkBlk = (s.match(/const CAREER_SDK_BREAKDOWN = \[[\s\S]*?\r?\n\s*\];/) || [''])[0];
   const emailBlk = (s.match(/const CAREER_EMAIL_BREAKDOWN = \[[\s\S]*?\r?\n\s*\];/) || [''])[0];
+  const aiBlk = (s.match(/const CAREER_AIBACKEND_BREAKDOWN = \[[\s\S]*?\r?\n\s*\];/) || [''])[0];
   const ovCovered = new Set();
-  for (const m of (ovBlk + sdkBlk + emailBlk).matchAll(/'overseas\.([a-zA-Z0-9_]+)'/g)) ovCovered.add(m[1]);
+  for (const m of (ovBlk + sdkBlk + emailBlk + aiBlk).matchAll(/'overseas\.([a-zA-Z0-9_]+)'/g)) ovCovered.add(m[1]);
   const ovMissed = ovFields.filter(k => !ovCovered.has(k));
-  ok(ovFields.length === 18 && !ovMissed.length,
-    `海外侧覆盖海外日报全部 ${ovFields.length} 个数值字段（含 SDk 四项（多一个猫旅馆）+ 梦幻/月光两个 FB + 梦幻/爱江山/月光/猫旅馆四个邮箱）` + (ovMissed.length ? '，漏：' + ovMissed.join('/') : ''));
+  ok(ovFields.length === 19 && !ovMissed.length,
+    `海外侧覆盖海外日报全部 ${ovFields.length} 个数值字段（含 SDk 四项（多一个猫旅馆）+ 梦幻/月光两个 FB + 梦幻/爱江山/月光/猫旅馆四个邮箱 + AI Help 后台）` + (ovMissed.length ? '，漏：' + ovMissed.join('/') : ''));
+  ok(/key: 'ai_help', label: 'AI Help 后台', side: 'overseas', kind: '后台工单明细（其中项，不重复计入合计）', from: \['overseas\.ai_help'\]/.test(aiBlk)
+    && /CAREER_BREAKDOWN = CAREER_SDK_BREAKDOWN\.concat\(CAREER_EMAIL_BREAKDOWN, CAREER_AIBACKEND_BREAKDOWN\)/.test(s)
+    && /CAREER_SUB_KINDS = \[CAREER_SDK_BREAKDOWN\[0\]\.kind, CAREER_EMAIL_BREAKDOWN\[0\]\.kind, CAREER_AIBACKEND_BREAKDOWN\[0\]\.kind\]/.test(s),
+    'AI Help 后台按「其中项」入账（子行展示、不重复计入合计，工作量口径先不变）');
   const ovN = (ovBlk.match(/side: 'overseas'/g) || []).length;
   ok(ovN === 11, `海外侧 = ${ovN} 项（含异世界群维系 + （梦幻/繁花/乐缤纷）群维系 + 梦幻/月光两个 FB）`);
   ok(/const CAREER_ITEMS = CAREER_TICKET_ITEMS\.concat\(CAREER_OVERSEAS_ITEMS\)/.test(s),
@@ -241,6 +246,12 @@ ok(/data-tab="career"/.test(s) && /id="tab-career"/.test(s), '客服生涯标签
   ok(/海外CP后台工单：\$\{d\.cp_ticket/.test(s) && /国内工单：\$\{d\.cn_ticket/.test(s)
     && /（梦幻\/繁花\/乐缤纷）群维系：\$\{d\.mhl_group/.test(s),
     '海外日报正文已同步加这 3 行');
+  // 2026-11 用户：「海外日报的 05 工单改成后台工单，增加一个 AI Help 的后台」
+  ok(/key: 'ai_help', label: 'AI Help', type: 'number', group: 'work'/.test(s)
+    && /id: 'work', title: '🎫 后台工单'/.test(s)
+    && /text \+= `AI Help：\$\{d\.ai_help \|\| 0\}\\n`;/.test(s)
+    && /cp_ticket: 0, cn_ticket: 0, ai_help: 0/.test(s),
+    '海外日报「后台工单」那一片（原「05 工单」）多了 AI Help：表单字段 + 片标题 + 正文一行 + 默认值都在');
   ok(!/group_ajs/.test(s), '旧标签「（爱江山/繁花/乐缤纷）群维系」已彻底改掉');
   // 登记表里的列名跟本系统标签不同的，导入时按别名对齐
   ok(/'（繁花\+乐缤纷\+梦幻）群维系': 'mhl_group'/.test(s) && /'SSO国内工单': 't_sso'/.test(s)
@@ -333,8 +344,8 @@ ok(/{ key: 'email_mnl', label: '邮箱·猫旅馆（来访）', type: 'number', 
   '海外日报加了「猫旅馆」的邮箱 / SDk 两项：表单（邮箱片 + SDk 片各一项）、默认数据、SDk 与邮箱合计、老日报导入映射都接上了');
 ok(/const CAREER_SDK_BREAKDOWN = \[/.test(s) && ((s.match(/const CAREER_SDK_BREAKDOWN = \[[\s\S]*?\r?\n\s*\];/) || [''])[0].match(/side: 'overseas'/g) || []).length === 4
   && /const CAREER_EMAIL_BREAKDOWN = \[/.test(s) && ((s.match(/const CAREER_EMAIL_BREAKDOWN = \[[\s\S]*?\r?\n\s*\];/) || [''])[0].match(/side: 'overseas'/g) || []).length === 4
-  && /const CAREER_BREAKDOWN = CAREER_SDK_BREAKDOWN\.concat\(CAREER_EMAIL_BREAKDOWN\);/.test(s),
-  '生涯里 SDk / 邮箱明细都可单独查看（CAREER_SDK_BREAKDOWN + CAREER_EMAIL_BREAKDOWN 各 4 项，含猫旅馆）');
+  && /const CAREER_BREAKDOWN = CAREER_SDK_BREAKDOWN\.concat\(CAREER_EMAIL_BREAKDOWN, CAREER_AIBACKEND_BREAKDOWN\);/.test(s),
+  '生涯里 SDk / 邮箱 / AI Help 明细都可单独查看（CAREER_SDK_BREAKDOWN + CAREER_EMAIL_BREAKDOWN 各 4 项（含猫旅馆）+ AI Help 1 项）');
 ok(/const careerAllItems = \(\) => CAREER_ITEMS\.concat\(CAREER_BREAKDOWN\)\.concat\(CAREER_HIDDEN_ITEMS\)/.test(s)
   && /const careerSum = \(items\) => CAREER_ITEMS\.reduce/.test(s)
   && /const careerEditableItems = \(\) => CAREER_ITEMS\.concat\(CAREER_BREAKDOWN\)/.test(s),

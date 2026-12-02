@@ -7510,7 +7510,7 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                             sdk_mh: 0, sdk_ajs: 0, sdk_yl: 0, sdk_mnl: 0,
                                             sdk: 0,   // [兼容] 旧数据/登记表里的「SDk工单（海外SSO工单量）」合并总量，表单不再直接填
                                             mute: 0, ban: 0,
-                                            cp_ticket: 0, cn_ticket: 0, mhl_group: 0, sj_group: 0
+                                            cp_ticket: 0, cn_ticket: 0, ai_help: 0, mhl_group: 0, sj_group: 0
                                         },
                                         // [需求] 在线客服日报（第三栏）：53会话量 / 支付宝在线 / 邀评 / 评价 / 好评 / 差评 + 两段文字
                                         online: {
@@ -7601,6 +7601,9 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                         { key: 'ban', label: '封号', type: 'number', group: 'monitor' },
                                         { key: 'cp_ticket', label: '海外CP后台工单', type: 'number', group: 'work' },
                                         { key: 'cn_ticket', label: '国内工单', type: 'number', group: 'work' },
+                                        // [需求] 2026-11 用户：「海外日报的 05 工单改成后台工单，增加一个 AI Help 的后台」
+                                        // → 这一片的标题改成「后台工单」，里面再加一个 AI Help 后台的量
+                                        { key: 'ai_help', label: 'AI Help', type: 'number', group: 'work' },
                                         { key: 'mhl_group', label: '（梦幻/繁花/乐缤纷）群维系', type: 'number', group: 'group' },
                                         { key: 'sj_group', label: '异世界群维系', type: 'number', group: 'group' }
                                     ];
@@ -7610,7 +7613,7 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                         { id: 'review', title: '⭐ 评价与来访', sub: '商店评价 / FB' },
                                         { id: 'email', title: '📮 邮箱（来访）', sub: '梦幻 / 爱江山 / 月光 三项单独填' },
                                         { id: 'sdk', title: '🎫 SDk 工单', sub: '三项合计 = 海外SSO工单量' },
-                                        { id: 'work', title: '🎫 工单', sub: '海外 CP 后台 / 国内' },
+                                        { id: 'work', title: '🎫 后台工单', sub: '海外 CP 后台 / 国内 / AI Help' },
                                         { id: 'monitor', title: '🛡️ 监控', sub: '禁言 · 封号' },
                                         { id: 'group', title: '👥 群维系', sub: '异世界 / 梦幻·繁花·乐缤纷' }
                                     ];
@@ -7714,9 +7717,15 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                         { key: 'email_yl', label: '邮箱·月光', side: 'overseas', kind: '邮箱明细（其中项，不重复计入合计）', from: ['overseas.email_yl'] },
                                         { key: 'email_mnl', label: '邮箱·猫旅馆', side: 'overseas', kind: '邮箱明细（其中项，不重复计入合计）', from: ['overseas.email_mnl'] }
                                     ];
+                                    // AI Help 后台（2026-11 用户：「海外日报的 05 工单改成后台工单，增加一个 AI Help 的后台」）：
+                                    // 跟 SDk / 邮箱明细一样当「其中项」展示 —— **不重复计入合计**，工作量口径先不变
+                                    // （要算进工作量的话，把它挪进 CAREER_OVERSEAS_ITEMS 并改成常规 kind 即可）
+                                    const CAREER_AIBACKEND_BREAKDOWN = [
+                                        { key: 'ai_help', label: 'AI Help 后台', side: 'overseas', kind: '后台工单明细（其中项，不重复计入合计）', from: ['overseas.ai_help'] }
+                                    ];
                                     // 所有「其中项」明细（不计入合计，只在表里以子行展示）
-                                    const CAREER_BREAKDOWN = CAREER_SDK_BREAKDOWN.concat(CAREER_EMAIL_BREAKDOWN);
-                                    const CAREER_SUB_KINDS = [CAREER_SDK_BREAKDOWN[0].kind, CAREER_EMAIL_BREAKDOWN[0].kind];
+                                    const CAREER_BREAKDOWN = CAREER_SDK_BREAKDOWN.concat(CAREER_EMAIL_BREAKDOWN, CAREER_AIBACKEND_BREAKDOWN);
+                                    const CAREER_SUB_KINDS = [CAREER_SDK_BREAKDOWN[0].kind, CAREER_EMAIL_BREAKDOWN[0].kind, CAREER_AIBACKEND_BREAKDOWN[0].kind];
                                     // 侧内分组的显示顺序（表里同组的项保证挨在一起，组小计只出现一次）
                                     const CAREER_KIND_ORDER = {
                                         ticket: ['工单/后台', '在线客服', '其他'],
@@ -12723,6 +12732,8 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                             text += `（梦幻/繁花/乐缤纷）群维系：${d.mhl_group || 0}\n`;
                                             text += `海外CP后台工单：${d.cp_ticket || 0}\n`;
                                             text += `国内工单：${d.cn_ticket || 0}\n`;
+                                            // 2026-11 用户：「增加一个 AI Help 的后台」
+                                            text += `AI Help：${d.ai_help || 0}\n`;
 
                                             const customs = dailyData.overseasCustom || [];
                                             const valid = customs.filter(c => (c.label || c.value));

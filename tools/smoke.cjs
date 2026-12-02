@@ -1000,7 +1000,7 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
 
   $('dailyTabOverseas').click();          // 海外表单要先切过去才渲染
   await sleep(40);
-  check($('dailyFormOverseas').querySelectorAll('[data-key]').length === 19
+  check($('dailyFormOverseas').querySelectorAll('[data-key]').length === 20
     && !!$('dailyFormOverseas').querySelector('[data-key="fb_yl"]')
     && !!$('dailyFormOverseas').querySelector('[data-key="email_mh"]')
     && !!$('dailyFormOverseas').querySelector('[data-key="email_ajs"]')
@@ -1008,7 +1008,7 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
     && !!$('dailyFormOverseas').querySelector('[data-key="email_mnl"]')
     && !!$('dailyFormOverseas').querySelector('[data-key="sdk_mnl"]')
     && !$('dailyFormOverseas').querySelector('[data-key="email"]'),
-    '海外日报表单 19 个字段（SDk 四项（含猫旅馆）+ FB 梦幻/月光分开 + 邮箱四项（含猫旅馆））',
+    '海外日报表单 20 个字段（SDk 四项（含猫旅馆）+ FB 梦幻/月光分开 + 邮箱四项（含猫旅馆）+ 后台工单三项（含 AI Help））',
     $('dailyFormOverseas').querySelectorAll('[data-key]').length);
 
   // 工单栏：g7=异世界群维系(3+1)、①②⑤群维系(只为只存档层)、sso=SSO国内(5)
@@ -1022,7 +1022,8 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
     ['dailyFormOverseas', 'fb_yl', 2],
     ['dailyFormOverseas', 'ios', 9], ['dailyFormOverseas', 'google', 5],
     ['dailyFormOverseas', 'mute', 7], ['dailyFormOverseas', 'ban', 3],
-    ['dailyFormOverseas', 'mhl_group', 6], ['dailyFormOverseas', 'cp_ticket', 2], ['dailyFormOverseas', 'cn_ticket', 3]];
+    ['dailyFormOverseas', 'mhl_group', 6], ['dailyFormOverseas', 'cp_ticket', 2], ['dailyFormOverseas', 'cn_ticket', 3],
+    ['dailyFormOverseas', 'ai_help', 4]];
   let setOk = 0;
   for (const [form, key, val] of dailySets) if (setDailyField(form, key, val)) setOk++;
   check(setOk === dailySets.length, `日报 ${dailySets.length} 个字段已填入`, setOk);
@@ -1049,6 +1050,8 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
     '日报正文里邮箱三项合并成一个「邮箱：4例」（表单仍是三项分开填）', ovReport.slice(-200));
   check(ovReport.includes('（梦幻/繁花/乐缤纷）群维系：6') && ovReport.includes('海外CP后台工单：2') && ovReport.includes('国内工单：3'),
     '海外日报正文已输出这 3 行', ovReport.slice(-110));
+  // 2026-11 用户：「05 工单改成后台工单，增加一个 AI Help 的后台」→ 正文多一行 AI Help
+  check(ovReport.includes('AI Help：4'), '海外日报正文多一行「AI Help：4」（后台工单那一片新增的）', ovReport.slice(-130));
   check(rec0 && rec0.status === '已完成记录' && rec0.src === 'daily', '状态与来源标记正确', rec0 && [rec0.status, rec0.src]);
   check(rec0 && rec0.items.t_g1_wx === 2 && rec0.items.t_g2_dy === 1 && rec0.items.t_g6_wx === 5
     && rec0.items.t_g7_wx === 3 && rec0.items.t_g7_dy === 1,
@@ -1095,8 +1098,8 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
   check(/SDk 明细/.test(sideOverseas) && /SDk工单·梦幻/.test(sideOverseas) && /SDk工单·爱江山/.test(sideOverseas)
     && /SDk工单·月光/.test(sideOverseas) && /SDk工单·猫旅馆/.test(sideOverseas),
     '海外侧多出 SDk 明细（梦幻 / 爱江山 / 月光 / 猫旅馆，可分别查看）', sideOverseas.slice(-110));
-  check(doc.querySelectorAll('#careerSideOverseas tr.career-sub-row').length === 8,
-    'SDk / 邮箱明细各占一行（都是「其中项」，不重复计入合计），含猫旅馆',
+  check(doc.querySelectorAll('#careerSideOverseas tr.career-sub-row').length === 9,
+    'SDk / 邮箱 / AI Help 明细各占一行（都是「其中项」，不重复计入合计），含猫旅馆',
     doc.querySelectorAll('#careerSideOverseas tr.career-sub-row').length);
   check(/邮箱明细/.test(sideOverseas) && /邮箱·梦幻/.test(sideOverseas) && /邮箱·爱江山/.test(sideOverseas)
     && /邮箱·月光/.test(sideOverseas),
@@ -2311,14 +2314,21 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
     const sdkKeys = Array.from(ovForm.querySelectorAll('[data-group="sdk"] [data-key]')).map(el => el.dataset.key);
     check(sdkKeys.join(',') === 'sdk_mh,sdk_ajs,sdk_yl,sdk_mnl',
       'SDk 工单四项在同一片里（梦幻 / 爱江山 / 月光 / 猫旅馆）', sdkKeys.join(','));
-    check(ovForm.querySelectorAll('[data-key]').length === 19,
-      '海外 18 个字段都在（分组没吞字段）', ovForm.querySelectorAll('[data-key]').length);
+    check(ovForm.querySelectorAll('[data-key]').length === 20,
+      '海外 19 个字段都在（分组没吞字段）', ovForm.querySelectorAll('[data-key]').length);
     const reviewKeys = Array.from(ovForm.querySelectorAll('[data-group="review"] [data-key]')).map(el => el.dataset.key);
     check(reviewKeys.join(',') === 'ios,google,fb,fb_yl',
       '「评价与来访」只留 商店评价 + 两个 FB', reviewKeys.join(','));
     const emailKeys = Array.from(ovForm.querySelectorAll('[data-group="email"] [data-key]')).map(el => el.dataset.key);
     check(emailKeys.join(',') === 'email_mh,email_ajs,email_yl,email_mnl',
       '邮箱四项（梦幻 / 爱江山 / 月光 / 猫旅馆）单独占一片、各一个输入框', emailKeys.join(','));
+    // 2026-11 用户：「05 工单改成后台工单，增加一个 AI Help 的后台」
+    const workKeys = Array.from(ovForm.querySelectorAll('[data-group="work"] [data-key]')).map(el => el.dataset.key);
+    const workTitle = ovForm.querySelector('[data-group="work"] .dg-title');
+    check(workKeys.join(',') === 'cp_ticket,cn_ticket,ai_help',
+      '「后台工单」那一片 = 海外CP后台工单 / 国内工单 / AI Help', workKeys.join(','));
+    check(!!workTitle && /后台工单/.test(workTitle.textContent) && !/^🎫 工单$/.test(workTitle.textContent),
+      '这一片的标题从「工单」改成「后台工单」', workTitle && workTitle.textContent);
     $('dailyTabTicket').click();
     await sleep(40);
     check($('dailyFormTicket').querySelectorAll('.daily-group').length === 10
