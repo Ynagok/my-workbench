@@ -217,7 +217,7 @@ npm run verify     # 改完代码、push 前的完整自检
 - **渲染**：`renderDailyForm()` 按组出 `<section class="daily-group" data-group="…">` —— 组头 = 两位数编号 `.dg-n` + 标题 `.dg-title` + 副标 `.dg-sub` + 右上「已填 n/m」`.dg-fill`；组内 `.daily-group-grid` 自己一套 `repeat(auto-fit, minmax(150px,1fr))`。`.daily-form` 外层改成 flex 竖排，不再是全局网格。
 - **字段本身不动**（用户 2026-10 明确：不合并、不删、不改名，只是更方便查看填写）：组内照旧显示原来的完整 `label`（`①繁花·微信` / `SDk工单·梦幻`…），字段顺序、数量、key、日报正文、统计标签全都没变；`CAREER_TICKET_ITEMS` 与 `CAREER_TICKET_LABEL_TO_KEY` 读的还是同一份 `label`。
 - **已填片**：`updateDailyGroupFill(container, tab)` 在渲染后 + 每次输入时刷新：`0/4`（灰）/ `1/4`（部分，`.is-part` 橙）/ `4/4`（齐，`.is-full` 黄底）。数值字段按「> 0」算、文本按「非空」算，所以带默认值的「班次」一开始就算已填。
-- **海外日报「后台工单」那一片（2026-11 用户：「海外日报的 05 工单改成后台工单，增加一个 AI Help 的后台」）**：`DAILY_OVERSEAS_GROUPS` 里 `work` 的标题从「🎫 工单」改成 **「🎫 后台工单」**（sub 写「海外 CP 后台 / 国内 / AI Help」），片里三个字段 = `cp_ticket` 海外CP后台工单 / `cn_ticket` 国内工单 / **`ai_help` AI Help**（新增，默认 0）。日报正文在「国内工单：N」后面多一行 **`AI Help：N`**。
+- **海外日报「后台工单」那一片（2026-11 用户：「海外日报的 05 工单改成后台工单，增加一个 AI Help 的后台」）**：`DAILY_OVERSEAS_GROUPS` 里 `work` 的标题从「🎫 工单」改成 **「🎫 后台工单」**（sub 写「海外 CP 后台 / 国内 / AI Help」），片里三个字段 = `cp_ticket` 海外CP后台工单 / `cn_ticket` 国内工单 / **`ai_help` AI Help**（新增，默认 0）。日报正文里 **`AI Help：N例` 紧跟在「SDk工单：N例」下面，并计入「来访 总计」**（2026-11 用户：「AI 这个放在 sdk工单下面，计入总量」；后台工单那一片的 CP后台 / 国内工单 不进这个总计）。
   - ⚠️ **AI Help 目前是「其中项」**：`CAREER_AIBACKEND_BREAKDOWN` 把它挂进 `CAREER_BREAKDOWN`（跟 SDk / 邮箱明细同一套），在生涯海外侧以**子行**展示、**不重复计入合计** —— 所以工作量口径没变（要算进工作量，就把它挪进 `CAREER_OVERSEAS_ITEMS` 并换成常规 kind，重跑 verify）。
 - **兜底**：以后新增字段忘了写 `group`，会落进 `data-group="misc"` 的「其他」片照旧渲染（`verify.mjs` 3b-2 同时断言「每个字段都归了组」和「misc 兜底存在」）。
 - **📋 工单日报正文 = 2026-11 用户给的新模板**（`generateDailyReport` 的 `ticket` 分支，别改回旧的那套「爱江山/繁花/不差钱 CP后台 + 每行带 dy在线」）：

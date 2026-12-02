@@ -12714,7 +12714,8 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                             }
                                         } else {
                                             const ratingTotal = (parseFloat(d.ios) || 0) + (parseFloat(d.google) || 0);
-                                            const visitTotal = (parseFloat(d.fb) || 0) + (parseFloat(d.fb_yl) || 0) + careerEmailTotal(d) + careerSdkTotal(d);
+                                            // 2026-11 用户：「AI 这个放在 sdk工单下面，计入总量」→ AI Help 算来访，紧跟 SDk工单、并进「来访 总计」
+                                            const visitTotal = (parseFloat(d.fb) || 0) + (parseFloat(d.fb_yl) || 0) + careerEmailTotal(d) + careerSdkTotal(d) + (parseFloat(d.ai_help) || 0);
                                             text += `${d.name || ''}  ${date.month}月${date.day}日\n\n`;
                                             text += `评价，\n`;
                                             text += `ios商店：${d.ios || 0}\n`;
@@ -12726,14 +12727,14 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                             // 邮箱三项、SDk 三项在表单里分开填，但正文按用户要求各自合并成一个数
                                             text += `邮箱：${careerEmailTotal(d)}例\n`;
                                             text += `SDk工单：${careerSdkTotal(d)}例\n`;
+                                            // 2026-11 用户：「AI 这个放在 sdk工单下面，计入总量」
+                                            text += `AI Help：${d.ai_help || 0}例\n`;
                                             text += `总计：${visitTotal}例\n\n`;
                                             text += `禁言：${d.mute || 0}，封号：${d.ban || 0}\n`;
                                             text += `异世界群维系：${d.sj_group || 0}\n`;
                                             text += `（梦幻/繁花/乐缤纷）群维系：${d.mhl_group || 0}\n`;
                                             text += `海外CP后台工单：${d.cp_ticket || 0}\n`;
                                             text += `国内工单：${d.cn_ticket || 0}\n`;
-                                            // 2026-11 用户：「增加一个 AI Help 的后台」
-                                            text += `AI Help：${d.ai_help || 0}\n`;
 
                                             const customs = dailyData.overseasCustom || [];
                                             const valid = customs.filter(c => (c.label || c.value));

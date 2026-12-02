@@ -1050,8 +1050,9 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
     '日报正文里邮箱三项合并成一个「邮箱：4例」（表单仍是三项分开填）', ovReport.slice(-200));
   check(ovReport.includes('（梦幻/繁花/乐缤纷）群维系：6') && ovReport.includes('海外CP后台工单：2') && ovReport.includes('国内工单：3'),
     '海外日报正文已输出这 3 行', ovReport.slice(-110));
-  // 2026-11 用户：「05 工单改成后台工单，增加一个 AI Help 的后台」→ 正文多一行 AI Help
-  check(ovReport.includes('AI Help：4'), '海外日报正文多一行「AI Help：4」（后台工单那一片新增的）', ovReport.slice(-130));
+  // 2026-11 用户：「AI 这个放在 sdk工单下面，计入总量」→ 正文紧跟 SDk工单、且算进「来访 总计」
+  check(/SDk工单：12例\nAI Help：4例\n总计：22例/.test(ovReport),
+    '海外日报正文：AI Help 紧跟在「SDk工单」下面、并计入来访总计（12+4+4+2+0=22）', ovReport.slice(-160));
   check(rec0 && rec0.status === '已完成记录' && rec0.src === 'daily', '状态与来源标记正确', rec0 && [rec0.status, rec0.src]);
   check(rec0 && rec0.items.t_g1_wx === 2 && rec0.items.t_g2_dy === 1 && rec0.items.t_g6_wx === 5
     && rec0.items.t_g7_wx === 3 && rec0.items.t_g7_dy === 1,
