@@ -1051,8 +1051,8 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
   check(ovReport.includes('（梦幻/繁花/乐缤纷）群维系：6') && ovReport.includes('海外CP后台工单：2') && ovReport.includes('国内工单：3'),
     '海外日报正文已输出这 3 行', ovReport.slice(-110));
   // 2026-11 用户：「AI 这个放在 sdk工单下面，计入总量」→ 正文紧跟 SDk工单、且算进「来访 总计」
-  check(/SDk工单：12例\nAI Help：4例\n总计：22例/.test(ovReport),
-    '海外日报正文：AI Help 紧跟在「SDk工单」下面、并计入来访总计（12+4+4+2+0=22）', ovReport.slice(-160));
+  check(/SDk工单：12例\nAI Help：4例\n总计：20例/.test(ovReport),
+    '海外日报正文：AI Help 紧跟在「SDk工单」下面、并计入来访总计；FB·月光（2）不进总计（0+4+12+4=20）', ovReport.slice(-160));
   check(rec0 && rec0.status === '已完成记录' && rec0.src === 'daily', '状态与来源标记正确', rec0 && [rec0.status, rec0.src]);
   check(rec0 && rec0.items.t_g1_wx === 2 && rec0.items.t_g2_dy === 1 && rec0.items.t_g6_wx === 5
     && rec0.items.t_g7_wx === 3 && rec0.items.t_g7_dy === 1,

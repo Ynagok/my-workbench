@@ -12715,7 +12715,8 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                         } else {
                                             const ratingTotal = (parseFloat(d.ios) || 0) + (parseFloat(d.google) || 0);
                                             // 2026-11 用户：「AI 这个放在 sdk工单下面，计入总量」→ AI Help 算来访，紧跟 SDk工单、并进「来访 总计」
-                                            const visitTotal = (parseFloat(d.fb) || 0) + (parseFloat(d.fb_yl) || 0) + careerEmailTotal(d) + careerSdkTotal(d) + (parseFloat(d.ai_help) || 0);
+                                            // 2026-11 用户：「FB·月光不算进总计」→ 月光那行照写，但不进「来访 总计」
+                                            const visitTotal = (parseFloat(d.fb) || 0) + careerEmailTotal(d) + careerSdkTotal(d) + (parseFloat(d.ai_help) || 0);
                                             text += `${d.name || ''}  ${date.month}月${date.day}日\n\n`;
                                             text += `评价，\n`;
                                             text += `ios商店：${d.ios || 0}\n`;

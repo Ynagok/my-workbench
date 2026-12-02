@@ -250,7 +250,7 @@ ok(/data-tab="career"/.test(s) && /id="tab-career"/.test(s), '客服生涯标签
   ok(/key: 'ai_help', label: 'AI Help', type: 'number', group: 'work'/.test(s)
     && /id: 'work', title: '🎫 后台工单'/.test(s)
     && /text \+= `AI Help：\$\{d\.ai_help \|\| 0\}例\\n`;/.test(s)
-    && /careerSdkTotal\(d\) \+ \(parseFloat\(d\.ai_help\) \|\| 0\)/.test(s)
+    && /const visitTotal = \(parseFloat\(d\.fb\) \|\| 0\) \+ careerEmailTotal\(d\) \+ careerSdkTotal\(d\) \+ \(parseFloat\(d\.ai_help\) \|\| 0\);/.test(s)
     && /cp_ticket: 0, cn_ticket: 0, ai_help: 0/.test(s),
     '海外日报「后台工单」那一片（原「05 工单」）多了 AI Help：表单字段 + 片标题 + 正文一行 + 默认值都在');
   ok(!/group_ajs/.test(s), '旧标签「（爱江山/繁花/乐缤纷）群维系」已彻底改掉');
