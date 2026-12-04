@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="x-build" content="2026-11-26 集卡日志识别（抽卡详情下线）">
+    <meta name="x-build" content="2026-12-04 集卡日志：卡牌必得礼包按来源起名 + 星级码不再被卡包ID吞">
     <title>客服冷静演绎工作台</title>
     <link rel="icon" type="image/gif" href="/my-icon.gif">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -9633,7 +9633,9 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                     // 所以按「时间」把整段切成一条条记录，再逐格认：UUID / 排期 / 卡包ID / 卡牌 / 星级 / 前后张数。
                                     const CARD_LOG_DT_RE = /^\d{4}[-\/]\d{1,2}[-\/]\d{1,2}\s+\d{1,2}:\d{1,2}(?::\d{1,2})?$/;
                                     const CARD_LOG_CARD_RE = /^(\d{6,})\s*[x×✕]\s*(\d+)(?:\s*(new|NEW|新))?$/;
-                                    const CARD_LOG_SRC_RE = /集卡|开卡包|无相牌|签到|结算|兑换/;
+                                    // 来源那一格（紧挨时间前面）：通用来源（集卡活动-开卡包 / 结算…）不当卡包名；
+                                    // 具体礼包名（例如「卡牌必得礼包」）才拿来当卡包名（2026-12 用户：卡牌必得礼包被认成无相牌了）
+                                    const CARD_LOG_SRC_GENERIC_RE = /集卡活动|开卡包|结算|兑换|签到/;
 
                                     function cardLogRecords(rawText) {
                                         const text = String(rawText == null ? '' : rawText).replace(/\r/g, '');
@@ -9654,7 +9656,9 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                                 buf = []; src = '';
                                                 continue;
                                             }
-                                            if (CARD_LOG_SRC_RE.test(t) && i + 1 < tokens.length && CARD_LOG_DT_RE.test(tokens[i + 1])) {
+                                            // 紧挨在时间前一格的就是「来源」列（数字 / 附加 JSON 除外）：开卡包、卡牌必得礼包、签到…
+                                            if (i + 1 < tokens.length && CARD_LOG_DT_RE.test(tokens[i + 1])
+                                                && !/^\d+$/.test(t) && !/^\{.*\}$/.test(t)) {
                                                 src = t;
                                                 continue;
                                             }
@@ -9667,7 +9671,7 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                     function cardLogRecordOf(chunk) {
                                         if (!chunk) return null;
                                         const toks = chunk.tokens || [];
-                                        let uuid = '', packId = 0;
+                                        let uuid = '', packId = null;   // null = 还没读到卡包ID（卡包ID 本身可能是 0）
                                         const cards = [];
                                         const pairNums = {};      // 同一张卡第二次出现 = 「获得前 / 获得后」张数，不是又抽到一张
                                         const nums = [];          // 光秃秃的数字（星级码）
@@ -9685,9 +9689,10 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                             }
                                             if (/^\{.*\}$/.test(t)) continue;                  // {"group":[20110]} 这类附加 JSON
                                             if (!/^\d+$/.test(t)) continue;                    // 表头 / 说明文字
-                                            if (!uuid && t.length >= 6 && !packId) { uuid = t; continue; }   // 事件 UUID
-                                            if (/^9\d{4,5}$/.test(t) && !packId) continue;      // 活动排期 ID（90002–90015）
-                                            if (!packId && t.length <= 3) { packId = parseInt(t, 10); continue; }
+                                            if (!uuid && t.length >= 6 && packId === null) { uuid = t; continue; }   // 事件 UUID
+                                            if (/^9\d{4,5}$/.test(t) && packId === null) continue;      // 活动排期 ID（90002–90015）
+                                            // 卡包ID 只认「第一格三位以内的数字」；写成 0 也算读到（不然 0 后面的星级码会被当成卡包ID）
+                                            if (packId === null && t.length <= 3) { packId = parseInt(t, 10); continue; }
                                             nums.push(parseInt(t, 10));
                                         }
                                         if (!cards.length) return null;
@@ -9702,7 +9707,18 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                                 else if (p[0] === 0 && p[1] > 1) c.isNew = true;
                                             }
                                         });
-                                        return { uuid: uuid, packId: packId, cards: cards, stars: stars, time: chunk.time || '', source: chunk.source || '' };
+                                        return { uuid: uuid, packId: (packId === null ? 0 : packId), cards: cards, stars: stars, time: chunk.time || '', source: chunk.source || '' };
+                                    }
+
+                                    // 集卡日志的卡包名：认得出的卡包ID 优先；卡包ID 认不出（例如 0）时看「来源」那一格 ——
+                                    // 「卡牌必得礼包」这种具体礼包名直接当卡包名，不再一律当成「无相牌」（2026-12 用户反馈）
+                                    function cardLogPackNameOf(rec) {
+                                        const byId = PACK_NAME_MAP[rec.packId];
+                                        if (byId) return byId;
+                                        const src = String(rec.source || '').trim();
+                                        if (/无相牌/.test(src)) return '无相牌';
+                                        if (src && !CARD_LOG_SRC_GENERIC_RE.test(src)) return src;
+                                        return rec.cards.length === 1 ? '无相牌' : '未知卡包';
                                     }
 
                                     // 话术口径跟 CSV 那条保持一致：开启【卡包】获得 N 张卡牌，分别为 03组第05张（4星，新卡）…
@@ -9717,7 +9733,7 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                             });
                                             return '在' + timeRaw + '，' + (points ? '兑换重复点数 ' + points + ' 点' : '兑换重复卡牌 ' + rec.cards.length + ' 张');
                                         }
-                                        const packName = cardPackNameOf(rec.packId, rec.cards.length);
+                                        const packName = cardLogPackNameOf(rec);
                                         const parts = rec.cards.map(function (c, i) {
                                             const id = String(c.id);
                                             const star = rec.stars[i];
@@ -9741,8 +9757,8 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                         if (preview) { preview.innerHTML = ''; preview.style.display = 'none'; }
                                         if (!recs.length) {
                                             if (hint) hint.textContent = raw.trim()
-                                                ? '没认出集卡日志：把 GM「集卡日志」里「集卡活动-开卡包」那几行整块粘进来（一行一格或一行一整条都认）'
-                                                : '粘 GM 集卡日志的「开卡包」记录：一行一格（一列一列粘）和一行一整条都认；话术跟 CSV 那条一样（开启【卡包】获得 N 张卡牌，分别为 03组第05张（4星，新卡）…）。';
+                                                ? '没认出集卡日志：把 GM「集卡日志」里「集卡活动-开卡包 / 卡牌必得礼包」那几行整块粘进来（一行一格或一行一整条都认）'
+                                                : '粘 GM 集卡日志的得卡记录（集卡活动-开卡包 / 卡牌必得礼包）：一行一格（一列一列粘）和一行一整条都认；话术跟 CSV 那条一样（开启【卡包】获得 N 张卡牌，分别为 03组第05张（4星，新卡）…）。';
                                             return;
                                         }
                                         const lines = recs.map(cardLogSentenceOf);
@@ -9766,7 +9782,7 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                         if (input) input.value = '';
                                         if (area) area.value = '';
                                         if (preview) { preview.innerHTML = ''; preview.style.display = 'none'; }
-                                        if (hint) hint.textContent = '粘 GM 集卡日志的「开卡包」记录：一行一格（一列一列粘）和一行一整条都认；话术跟 CSV 那条一样（开启【卡包】获得 N 张卡牌，分别为 03组第05张（4星，新卡）…）。';
+                                        if (hint) hint.textContent = '粘 GM 集卡日志的得卡记录（集卡活动-开卡包 / 卡牌必得礼包）：一行一格（一列一列粘）和一行一整条都认；话术跟 CSV 那条一样（开启【卡包】获得 N 张卡牌，分别为 03组第05张（4星，新卡）…）。';
                                     }
 
                                     // ---- 下面这几个是共用的（集卡话术 / 卡组收藏也要用） ----

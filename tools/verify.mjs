@@ -59,8 +59,16 @@ ok(/id="cardLogCard"/.test(s) && /id="cardLogInput"/.test(s) && /id="cardLogPars
   '集卡页：集卡日志（粘贴框 / 解析 / 复制 / 清空 / 预览 / 结果框）+ 卡组收藏（粘贴框 / 解析 / 清空 / 网格 / 卡片格）DOM 都在');
 ok(/function cardLogRecords\(/.test(s) && /function cardLogRecordOf\(/.test(s) && /function cardLogSentenceOf\(/.test(s)
   && /const CARD_LOG_CARD_RE = /.test(s) && /const CARD_LOG_DT_RE = /.test(s)
-  && /const CARD_LOG_SRC_RE = /.test(s) && /pairNums\[id\] \|\| cards\.some/.test(s),
+  && /const CARD_LOG_SRC_GENERIC_RE = /.test(s) && /pairNums\[id\] \|\| cards\.some/.test(s),
   '集卡日志：按「领取时间」把整段切成一条条记录，再逐格认 UUID / 活动排期 / 卡包ID / 卡牌（「id x N」，带 new 是新卡）');
+ok(/const CARD_LOG_SRC_GENERIC_RE = \/集卡活动\|开卡包\|结算\|兑换\|签到\/;/.test(s)
+  && /CARD_LOG_DT_RE\.test\(tokens\[i \+ 1\]\)[\s\S]{0,120}?!\/\^\\d\+\$\/\.test\(t\) && !\/\^\\\{\.\*\\\}\$\/\.test\(t\)/.test(s),
+  '集卡日志：来源 = 紧挨时间前面那一格（数字 / 附加 JSON 除外），「集卡活动-开卡包」「卡牌必得礼包」都认得出');
+ok(/let uuid = '', packId = null;/.test(s) && /packId === null && t\.length <= 3/.test(s)
+  && /function cardLogPackNameOf\(rec\)/.test(s) && /PACK_NAME_MAP\[rec\.packId\]/.test(s)
+  && /if \(src && !CARD_LOG_SRC_GENERIC_RE\.test\(src\)\) return src;/.test(s)
+  && /const packName = cardLogPackNameOf\(rec\);/.test(s),
+  '集卡日志：卡包ID 写成 0 也算读到（后面的星级码不会被当卡包ID）；ID 认不出时用「来源」那格当卡包名（卡牌必得礼包），不再一律当无相牌');
 ok(/\^9\\d\{4,5\}\$/.test(s),
   '集卡日志：活动排期 ID（90002–90015）不会被当成卡包或张数');
 ok(/const stars = nums\.slice\(0, n\);/.test(s) && /if \(p\[1\] === 1\) c\.isNew = true;/.test(s)
@@ -130,7 +138,7 @@ ok(/const dup = it\.count > 1 \? \(it\.count - 1\) : 0;/.test(s)
 ok(/function cardPackNameOf\(packId, cards\)/.test(s) && /cards === 1 \? .无相牌. : .未知卡包./.test(s)
   && /function cardIsWuxiangRecord\(record\)/.test(s)
   && /packName === '无相牌'[\s\S]{0,120}?使用了无相牌获得/.test(s),
-  '认不出卡包但只开了 1 张 → 识别成「使用了无相牌」：话术不写「开启【未知卡包】」（CSV 与集卡日志两条路都走这套）');
+  '认不出卡包但只开了 1 张 → 识别成「使用了无相牌」：话术不写「开启【未知卡包】」（CSV 走 cardPackNameOf，集卡日志走 cardLogPackNameOf，兜底都是无相牌）');
 // 这一期卡牌活动的时间窗内置（卡组收藏按它排除往期；集卡话术 / 集卡日志不看时间窗）
 ok(/const CARD_SEASON_START_MS = new Date\(2026, 9, 30, 11, 0, 0, 0\)\.getTime\(\);/.test(s)
   && /const CARD_SEASON_DAYS = 40;/.test(s)

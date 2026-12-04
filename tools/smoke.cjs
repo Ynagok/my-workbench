@@ -796,6 +796,28 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
     && /04组第02张（1星，重复）/.test(logOneLine) && /09组第02张（2星，重复）/.test(logOneLine),
     '一行一整条（全 tab 分隔）照样认：2星百戏锦囊 · 3 张卡', logOneLine);
 
+  // 2026-12 用户贴的那条：卡包ID 是 0、来源写「卡牌必得礼包」→ 不能被当成无相牌，星级码 4 也不能丢
+  $('cardLogInput').value = [
+    '72387210\t90015\t0\t\t2011105 x 1 new',
+    '4',
+    '2011105 x 0',
+    '2011105 x 1',
+    '{"group":[2011]}\t\t卡牌必得礼包\t2026-12-04 02:41:15',
+  ].join('\n');
+  $('cardLogParseBtn').click();
+  await sleep(60);
+  const logGift = $('cardLogArea').value;
+  check(/^在2026\/12\/04 02:41:15，开启【卡牌必得礼包】获得1张卡牌，分别为11组第05张（4星，新卡）$/.test(logGift),
+    '卡包ID = 0 的「卡牌必得礼包」→ 按礼包名出话术（不写无相牌）', logGift);
+  check(!/无相牌/.test(logGift) && !/星级未知/.test(logGift),
+    '卡包ID 写成 0 也不会把后面的星级码（4）吞成卡包ID → 星级认得出来、不显示「星级未知」', logGift);
+  // 兜底没变：卡包ID 认不出 + 来源是通用的「集卡活动-开卡包」+ 只开 1 张 → 仍然写「使用了无相牌」
+  $('cardLogInput').value = '90015\t0\t2010105 x 1\n1\n2010105 x 9\n集卡活动-开卡包\t2026-11-26 22:31:00';
+  $('cardLogParseBtn').click();
+  await sleep(60);
+  check(/^在2026\/11\/26 22:31:00，使用了无相牌获得1张卡牌，为01组第05张（1星，重复）$/.test($('cardLogArea').value),
+    '卡包ID 认不出 + 来源是通用「集卡活动-开卡包」+ 1 张 → 仍旧写「使用了无相牌」（兜底没被改坏）', $('cardLogArea').value);
+
   // 两条记录 → 两句话（各自的时间 / 卡包）
   $('cardLogInput').value = cardLogOne + '\n' + cardLogOne.replace('66669147', '66668837');
   $('cardLogParseBtn').click();
