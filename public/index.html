@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="x-build" content="2026-12-12 映射复核：来源 +19 / 活动类型 +1 / 物品名 +46（狼堡家具族）/ 七日排期 +2">
+    <meta name="x-build" content="2026-12-12 映射复核（来源/活动/物品/排期）+ 集卡换期到 2026-12-09 11:00">
     <title>客服冷静演绎工作台</title>
     <link rel="icon" type="image/gif" href="/my-icon.gif">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -9623,9 +9623,10 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                         return !PACK_NAME_MAP[parseInt(record['卡包ID'])] && ids.length === 1;
                                     }
 
-                                    // 这一期卡牌活动的时间窗（内置）：2026-10-30 11:00 开、为期 40 天 → 2026-12-09 11:00 截止
+                                    // 这一期卡牌活动的时间窗（内置）：2026-12-09 11:00 开、为期 40 天 → 2027-01-18 11:00 截止
+                                    // （2026-12-12 GM 快照放出了新一期排期 90016 = 2026-12-09 11:00 ~ 2027-01-18 10:59:59，按它换期）
                                     // 「不和往期混合计算」：窗口外的记录在卡组收藏里排除（集卡话术 / 集卡日志不看时间窗）
-                                    const CARD_SEASON_START_MS = new Date(2026, 9, 30, 11, 0, 0, 0).getTime();
+                                    const CARD_SEASON_START_MS = new Date(2026, 11, 9, 11, 0, 0, 0).getTime();
                                     const CARD_SEASON_DAYS = 40;
                                     const CARD_SEASON_END_MS = CARD_SEASON_START_MS + CARD_SEASON_DAYS * 86400000;
                                     let cardOutSeasonCount = 0;

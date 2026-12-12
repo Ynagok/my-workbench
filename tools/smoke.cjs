@@ -714,11 +714,11 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
   console.log('--- 8b. 集卡分析：幻狐（卡包 176-179 / 星级码 32-35） ---');
   const cardCsv = [
     '卡包ID,卡包星级,after,创建时间',
-    '176,[32],{1003201:1},2026-11-05 16:04:00',
-    '177,[33],{1003301:0},2026-11-05 16:05:00',
-    '179,[35],{1003501:1},2026-11-05 16:07:00',
-    '173,[23],{1002301:1},2026-11-05 16:08:00',
-    '175,[25],{1002501:1},2026-11-05 16:09:00',
+    '176,[32],{1003201:1},2026-12-14 16:04:00',
+    '177,[33],{1003301:0},2026-12-14 16:05:00',
+    '179,[35],{1003501:1},2026-12-14 16:07:00',
+    '173,[23],{1002301:1},2026-12-14 16:08:00',
+    '175,[25],{1002501:1},2026-12-14 16:09:00',
   ].join('\n');
   Object.defineProperty($('csvFileInput'), 'files', { value: [new window.File([cardCsv], 'cards.csv', { type: 'text/csv' })], configurable: true });
   $('uploadCsvBtn').click();
@@ -851,12 +851,12 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
   const batchAfter = '{' + batchIds.map(id => id + ':1').join(',') + '}';
   const cardCsv2 = [
     '卡包ID,卡包星级,after,创建时间',
-    '201,[3],{2010102:1},2026-11-01 10:10:00',
-    '201,[3],{2010101:1},2026-11-01 10:00:00',
-    '201,"[3,4]","{2010103:1,2010104:1}",2026-11-01 10:20:00',
-    '201,[3],{2010101:0},2026-11-01 10:05:00',
-    '201,[3],{2010102:0},2026-11-01 10:15:00',
-    '999,"[1]","' + batchAfter + '",2026-11-01 10:30:00',
+    '201,[3],{2010102:1},2026-12-10 10:10:00',
+    '201,[3],{2010101:1},2026-12-10 10:00:00',
+    '201,"[3,4]","{2010103:1,2010104:1}",2026-12-10 10:20:00',
+    '201,[3],{2010101:0},2026-12-10 10:05:00',
+    '201,[3],{2010102:0},2026-12-10 10:15:00',
+    '999,"[1]","' + batchAfter + '",2026-12-10 10:30:00',
   ].join('\n');
   Object.defineProperty($('csvFileInput'), 'files', { value: [new window.File([cardCsv2], 'cards2.csv', { type: 'text/csv' })], configurable: true });
   $('uploadCsvBtn').click();
@@ -868,7 +868,7 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
     $('cardSkipHint').textContent + ' / ' + $('recordCount').textContent);
   const cardSentences = $('cardResultArea').value.split('\n\n');
   const exSentence = cardSentences[cardSentences.length - 1] || '';
-  check(/^在2026\/11\/01 10:30:00，兑换重复点数 61 点$/.test(exSentence)
+  check(/^在2026\/12\/10 10:30:00，兑换重复点数 61 点$/.test(exSentence)
     && !/未知卡包/.test(exSentence) && !/开启/.test(exSentence) && !/张/.test(exSentence),
     '10 多张的记录话术 = 「在<时间>，兑换重复点数 P 点」（P = 星级 × 张数），直接写点数、不写卡包也不写张数',
     exSentence);
@@ -887,7 +887,7 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
     '展开后 9 张：4 张已收集 / 5 张灰的', String(cells.filter(c => c.classList.contains('is-on')).length));
   check(/未收集/.test(cells[8].textContent) && !cells[8].classList.contains('is-on'),
     '没获得的卡是灰底 + 写「未收集」', cells[8].textContent);
-  check(/11-01 10:05/.test(cells[0].textContent),
+  check(/12-10 10:05/.test(cells[0].textContent),
     '已获得的卡标最近一次获得时间（2010101 在 10:00 首次、10:05 重复 → 取 10:05）', cells[0].textContent);
   check(/重复 1/.test(cells[0].textContent) && /重复 1/.test(cells[1].textContent)
     && !cells[2].querySelector('.cc-dup') && !cells[8].querySelector('.cc-dup')
@@ -943,8 +943,8 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
   // 认不出卡包 + 只开 1 张 = 使用了无相牌
   const wxCsv = [
     '卡包ID,卡包星级,after,创建时间',
-    '176,[32],{2010101:1},2026-11-02 10:00:00',
-    '999,[1],{2010105:1},2026-11-02 10:01:00',
+    '176,[32],{2010101:1},2026-12-11 10:00:00',
+    '999,[1],{2010105:1},2026-12-11 10:01:00',
   ].join('\n');
   Object.defineProperty($('csvFileInput'), 'files', { value: [new window.File([wxCsv], 'wx.csv', { type: 'text/csv' })], configurable: true });
   $('uploadCsvBtn').click();
@@ -953,20 +953,20 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
   check(/开启【幻狐2星锦囊】获得1张卡牌/.test(wxAll) && /使用了无相牌获得1张卡牌/.test(wxAll)
     && !/未知卡包/.test(wxAll),
     '未知卡包 + 只开 1 张 → 话术写成「使用了无相牌」（不再显示「未知卡包」）', wxAll);
-  // 本期卡牌活动的时间窗是内置的：2026-10-30 11:00 开、为期 40 天 → 2026-12-09 11:00
-  check(/本期卡牌活动：2026-10-30 11:00 – 2026-12-09 11:00（40 天）/.test($('cardSeasonHint').textContent)
+  // 本期卡牌活动的时间窗是内置的：2026-12-09 11:00 开、为期 40 天 → 2027-01-18 11:00
+  check(/本期卡牌活动：2026-12-09 11:00 – 2027-01-18 11:00（40 天）/.test($('cardSeasonHint').textContent)
     && /集卡话术 \/ 集卡日志不受时间规则影响/.test($('cardSeasonHint').textContent),
-    '上传框上方内置本期时间窗（2026-10-30 11:00 开、为期 40 天 → 2026-12-09 11:00），并写明话术 / 日志不受它影响',
+    '上传框上方内置本期时间窗（2026-12-09 11:00 开、为期 40 天 → 2027-01-18 11:00），并写明话术 / 日志不受它影响',
     $('cardSeasonHint').textContent);
-  check(/本期\s*10-30 11:00 → 12-09 11:00/.test($('cardGroupChips').textContent),
+  check(/本期\s*12-09 11:00 → 01-18 11:00/.test($('cardGroupChips').textContent),
     '卡组收藏的芯片写明本期时间窗', $('cardGroupChips').textContent);
-  // 统计不吃往期（窗口前 / 窗口后都不算这一期；窗口开头 11:00 那一条算本期），但话术照出
+  // 统计不吃往期（新一期 2026-12-09 11:00 ~ 2027-01-18 11:00：开头 11:00 那条算本期、末尾 10:59 算本期，窗口外的算往期），但话术照出
   const seasonCsv = [
     '卡包ID,卡包星级,after,创建时间',
-    '201,[3],{2010101:1},2026-10-30 10:59:00',
-    '201,[3],{2010102:1},2026-10-30 11:00:00',
-    '201,[3],{2010103:1},2026-12-09 10:59:00',
-    '201,[3],{2010104:1},2026-12-09 11:00:00',
+    '201,[3],{2010101:1},2026-12-09 10:59:00',
+    '201,[3],{2010102:1},2026-12-09 11:00:00',
+    '201,[3],{2010103:1},2027-01-18 10:59:00',
+    '201,[3],{2010104:1},2027-01-18 11:00:00',
     '201,[3],{2010105:1},2026-09-01 10:00:00',
   ].join('\n');
   Object.defineProperty($('csvFileInput'), 'files', { value: [new window.File([seasonCsv], 'season.csv', { type: 'text/csv' })], configurable: true });

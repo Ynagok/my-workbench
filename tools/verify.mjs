@@ -140,7 +140,7 @@ ok(/function cardPackNameOf\(packId, cards\)/.test(s) && /cards === 1 \? .无相
   && /packName === '无相牌'[\s\S]{0,120}?使用了无相牌获得/.test(s),
   '认不出卡包但只开了 1 张 → 识别成「使用了无相牌」：话术不写「开启【未知卡包】」（CSV 走 cardPackNameOf，集卡日志走 cardLogPackNameOf，兜底都是无相牌）');
 // 这一期卡牌活动的时间窗内置（卡组收藏按它排除往期；集卡话术 / 集卡日志不看时间窗）
-ok(/const CARD_SEASON_START_MS = new Date\(2026, 9, 30, 11, 0, 0, 0\)\.getTime\(\);/.test(s)
+ok(/const CARD_SEASON_START_MS = new Date\(2026, 11, 9, 11, 0, 0, 0\)\.getTime\(\);/.test(s)
   && /const CARD_SEASON_DAYS = 40;/.test(s)
   && /const CARD_SEASON_END_MS = CARD_SEASON_START_MS \+ CARD_SEASON_DAYS \* 86400000;/.test(s)
   && /function cardInSeason\(record\)/.test(s) && /ms >= CARD_SEASON_START_MS && ms < CARD_SEASON_END_MS/.test(s)
@@ -148,7 +148,7 @@ ok(/const CARD_SEASON_START_MS = new Date\(2026, 9, 30, 11, 0, 0, 0\)\.getTime\(
   && /currentCardRecords = allRecords\.filter\(cardInSeason\);/.test(s)
   && /cardOutSeasonCount = allRecords\.length - currentCardRecords\.length;/.test(s)
   && /id="cardSeasonHint"/.test(s) && /已排除往期 <b>/.test(s),
-  '内置本期卡牌活动时间窗（2026-10-30 11:00 开、为期 40 天 → 2026-12-09 11:00）：卡组收藏只算本期（往期记录排除并在芯片写「已排除往期 N 条」），**集卡话术 / 集卡日志不受时间规则影响**（按粘进来的原样出话术）');
+  '内置本期卡牌活动时间窗（2026-12-09 11:00 开、为期 40 天 → 2027-01-18 11:00，对应新一期排期 90016）：卡组收藏只算本期（往期记录排除并在芯片写「已排除往期 N 条」），**集卡话术 / 集卡日志不受时间规则影响**（按粘进来的原样出话术）');
 ok(/"253": "联动分享活动-首次赠送"/.test(s) && /"257": "打怪棋盘-消耗步数"/.test(s), '来源/物品映射已补 253–257');
 ok(/"264": "活动pass卡领取"/.test(s) && /"265": "活动pass卡购买"/.test(s)
   && /"266": "1\+4礼包购买"/.test(s) && /"267": "1\+4礼包免费领取"/.test(s),
