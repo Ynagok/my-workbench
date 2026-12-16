@@ -17,6 +17,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { readEncodedMap } from './map-code.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const FIXTURE = process.argv[2] || path.join(ROOT, 'tools', 'fixtures', 'player-page.html');
@@ -122,21 +123,13 @@ if (all) {
   console.error('⚠ 没能从快照里解析出 allPresentGoods —— ③④ 两张表会是空的');
 }
 
-// ---------- 与 index.html 硬编码常量做差异 ----------
+// ---------- 与 index.html 硬编码常量做差异（2026-12 起是压缩编码，共用 tools/map-code.mjs 解码） ----------
 const indexHtml = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
-const parsePairs = (src) => {
-  const out = {};
-  if (!src) return out;
-  const re = /"?(\d+)"?\s*:\s*"([^"]*)"/g;
-  let m;
-  while ((m = re.exec(src))) out[m[1]] = m[2];
-  return out;
-};
 const hard = {
-  item: parsePairs(sliceBraced(indexHtml, 'const DEFAULT_ITEM_NAME_MAP = {')),
-  source: parsePairs(sliceBraced(indexHtml, 'const DEFAULT_SOURCE_ID_MAP = {')),
-  activityType: parsePairs(sliceBraced(indexHtml, 'const DEFAULT_ACTIVITY_TYPE_MAP = {')),
-  pack: parsePairs(sliceBraced(indexHtml, 'const PACK_NAME_MAP = {')),
+  item: readEncodedMap(indexHtml, 'const DEFAULT_ITEM_NAME_MAP ='),
+  source: readEncodedMap(indexHtml, 'const DEFAULT_SOURCE_ID_MAP ='),
+  activityType: readEncodedMap(indexHtml, 'const DEFAULT_ACTIVITY_TYPE_MAP ='),
+  pack: readEncodedMap(indexHtml, 'const PACK_NAME_MAP ='),
 };
 
 function diffTable(label, fromGame, fromIndex) {

@@ -1,9 +1,15 @@
 // 校验：提取 <script> 内容做语法检查 + 关键结构自检
 import fs from 'node:fs';
+import { readEncodedMap } from './map-code.mjs';
 
 const file = process.argv[2] || 'public/index.html';
 if (!fs.existsSync(file)) { console.error('✗ 找不到 ' + file + '（请在仓库根目录运行 npm run verify）'); process.exit(2); }
 const s = fs.readFileSync(file, 'utf8');
+// 四张映射表在 2026-12 作品集版里改为压缩编码，断言前统一解码（与页面 decodeMapCode 同一套算法）
+const packMap = readEncodedMap(s, 'const PACK_NAME_MAP =');
+const itemMap = readEncodedMap(s, 'const DEFAULT_ITEM_NAME_MAP =');
+const sourceMap = readEncodedMap(s, 'const DEFAULT_SOURCE_ID_MAP =');
+const activityMap = readEncodedMap(s, 'const DEFAULT_ACTIVITY_TYPE_MAP =');
 let bad = 0;
 const ok = (cond, msg) => { console.log((cond ? '✓ ' : '✗ ') + msg); if (!cond) bad++; };
 
@@ -49,7 +55,7 @@ ok(!/@import url\('https:\/\/fonts\.googleapis/.test(s), '@import 字体已移�
 ok((s.match(/#sub-panel-fry #fryLemonBtn,\r?\n\s*#sub-panel-fry #fryLettuceBtn \{/g) || []).length === 1, 'fry 按钮 CSS 重复块已去重');
 ok(!/function cleanText|resolveActivityType/.test(s), '死代码已删除');
 ok(/<option value="活动奖励">/.test(s) && /resourceType === '活动奖励'/.test(s), '资源类型「活动奖励（集合）」已注入');
-ok(/176: "幻狐2星锦囊"/.test(s) && /if \(n === 35\) return '幻狐5星'/.test(s), '集卡分析已识别幻狐（卡包 176-179 / 星级码 32-35）');
+ok(packMap['176'] === '幻狐2星锦囊' && /if \(n === 35\) return '幻狐5星'/.test(s), '集卡分析已识别幻狐（卡包 176-179 / 星级码 32-35）');
 // 集卡 · 集卡日志（粘贴 GM 日志 → 话术）+ 卡组收藏（按游戏内卡牌页）
 ok(/id="cardLogCard"/.test(s) && /id="cardLogInput"/.test(s) && /id="cardLogParseBtn"/.test(s)
   && /id="cardLogCopyBtn"/.test(s) && /id="cardLogClearBtn"/.test(s) && /id="cardLogPreview"/.test(s)
@@ -149,53 +155,61 @@ ok(/const CARD_SEASON_START_MS = new Date\(2026, 11, 9, 11, 0, 0, 0\)\.getTime\(
   && /cardOutSeasonCount = allRecords\.length - currentCardRecords\.length;/.test(s)
   && /id="cardSeasonHint"/.test(s) && /已排除往期 <b>/.test(s),
   '内置本期卡牌活动时间窗（2026-12-09 11:00 开、为期 40 天 → 2027-01-18 11:00，对应新一期排期 90016）：卡组收藏只算本期（往期记录排除并在芯片写「已排除往期 N 条」），**集卡话术 / 集卡日志不受时间规则影响**（按粘进来的原样出话术）');
-ok(/"253": "联动分享活动-首次赠送"/.test(s) && /"257": "打怪棋盘-消耗步数"/.test(s), '来源/物品映射已补 253–257');
-ok(/"264": "活动pass卡领取"/.test(s) && /"265": "活动pass卡购买"/.test(s)
-  && /"266": "1\+4礼包购买"/.test(s) && /"267": "1\+4礼包免费领取"/.test(s),
+ok(sourceMap['253'] === '联动分享活动-首次赠送' && sourceMap['257'] === '打怪棋盘-消耗步数', '来源/物品映射已补 253–257');
+ok(sourceMap['264'] === '活动pass卡领取' && sourceMap['265'] === '活动pass卡购买'
+  && sourceMap['266'] === '1+4礼包购买' && sourceMap['267'] === '1+4礼包免费领取',
   '来源映射已补 264–267（活动pass卡领取 / 购买、1+4礼包购买 / 免费领取，2026-10 第三轮快照新增）');
-ok((s.match(/"25[3-7]":\s*"/g) || []).length === 5, '253–257 只在来源映射里各一份（物品名表里 5 条非物品 id 已清掉）');
+ok(['253', '254', '255', '256', '257'].every(k => sourceMap[k] && itemMap[k] === undefined),
+  '253–257 只在来源映射里各一份（物品名表里 5 条非物品 id 已清掉）');
 {
-  const actBlk = (s.match(/const DEFAULT_ACTIVITY_TYPE_MAP = \{[\s\S]*?\r?\n\s*\};/) || [''])[0];
-  ok(/"75": "95打怪棋盘"/.test(actBlk), '活动类型映射已补 75（95打怪棋盘）');
-  ok((actBlk.match(/"\d+":/g) || []).length === 45, `活动类型映射键数 = ${(actBlk.match(/"\d+":/g) || []).length}（应为 45）`);
-  ok(/"84": "新拼图活动"/.test(actBlk), '活动类型映射已补 84（新拼图活动，2026-10 第三轮快照新增）');
-  ok(/"87": "糖葫芦2v2"/.test(actBlk), '活动类型映射已补 87（糖葫芦2v2，2026-11 快照新增）');
-  ok(/"85": "奖励小径"/.test(actBlk) && /"86": "活动周卡"/.test(actBlk) && /"92": "走地图双倍体力buff"/.test(actBlk),
+  ok(activityMap['75'] === '95打怪棋盘', '活动类型映射已补 75（95打怪棋盘）');
+  const actN = Object.keys(activityMap).length;
+  ok(actN === 45, `活动类型映射键数 = ${actN}（应为 45）`);
+  ok(activityMap['84'] === '新拼图活动', '活动类型映射已补 84（新拼图活动，2026-10 第三轮快照新增）');
+  ok(activityMap['87'] === '糖葫芦2v2', '活动类型映射已补 87（糖葫芦2v2，2026-11 快照新增）');
+  ok(activityMap['85'] === '奖励小径' && activityMap['86'] === '活动周卡' && activityMap['92'] === '走地图双倍体力buff',
     '活动类型映射已补 85 / 86 / 92（奖励小径、活动周卡、走地图双倍体力buff，2026-11-25 快照新增）');
 }
 // 2026-11 快照：来源映射补 258–263 / 268–269（糖葫芦比拼活动奖励 = 263）
-ok(/"258": "走地图活动-棋子兑换活动体力"/.test(s) && /"259": "新拼图活动-初始化"/.test(s)
-  && /"260": "新拼图活动-点亮拼图"/.test(s) && /"261": "新拼图活动-领取碎片"/.test(s)
-  && /"262": "春生宝库"/.test(s) && /"263": "糖葫芦比拼活动奖励"/.test(s)
-  && /"268": "支付宝蚂蚁庄园活动奖励"/.test(s) && /"269": "道具使用-锦鲤"/.test(s),
+ok(sourceMap['258'] === '走地图活动-棋子兑换活动体力' && sourceMap['259'] === '新拼图活动-初始化'
+  && sourceMap['260'] === '新拼图活动-点亮拼图' && sourceMap['261'] === '新拼图活动-领取碎片'
+  && sourceMap['262'] === '春生宝库' && sourceMap['263'] === '糖葫芦比拼活动奖励'
+  && sourceMap['268'] === '支付宝蚂蚁庄园活动奖励' && sourceMap['269'] === '道具使用-锦鲤',
   '来源映射已补 258–263 / 268–269（2026-11 快照：走地图兑换体力、新拼图三项、春生宝库、糖葫芦比拼、蚂蚁庄园、锦鲤）');
 {
   // 2026-10 按 GM 玩家页核对：活动类型 39 条逐条一致、来源 256 条（页面本就缺 52）一致、
   // 卡包 151–179 名称一致（173–179 沿用「霞光/幻狐 N 星锦囊」手写风格，见已定语义 3），
   // 物品名表补了页面有、代码缺的 96 条（新活动道具 / 桃花酿酒具 / 一周年·烟桃换装 / 枫染与永安家具尾部）。
-  const itemBlk = (s.match(/const DEFAULT_ITEM_NAME_MAP = \{[\s\S]*?\r?\n\s*\};/) || [''])[0];
-  const itemN = (itemBlk.match(/"\d+":\s*"/g) || []).length;
+  const itemN = Object.keys(itemMap).length;
   ok(itemN >= 1837, `物品名映射 ${itemN} 条（2026-12-12 整页对账后应 ≥ 1837）`);
-  ok(/"840027": "勋章pass卡任务补发道具"/.test(itemBlk) && /"840042": "勋章77棋盘图鉴补发道具"/.test(itemBlk)
-    && /"840043": "七日任务使用行动力补发"/.test(itemBlk),
+  ok(itemMap['840027'] === '勋章pass卡任务补发道具' && itemMap['840042'] === '勋章77棋盘图鉴补发道具'
+    && itemMap['840043'] === '七日任务使用行动力补发',
     '物品名映射已补 840027–840043（勋章…补发道具整族 + 2026-11-25 新增的「七日任务使用行动力补发」）');
-  ok(/"222": "酷酷食草鱼"/.test(itemBlk) && /"996": "拼图道具"/.test(itemBlk)
-    && /"501201": "提灯蝙蝠"/.test(itemBlk) && /"501221": "彩虹云朵"/.test(itemBlk),
+  ok(itemMap['222'] === '酷酷食草鱼' && itemMap['996'] === '拼图道具'
+    && itemMap['501201'] === '提灯蝙蝠' && itemMap['501221'] === '彩虹云朵',
     '物品名映射已补 222 / 996 / 501201–501221（酷酷食草鱼、拼图道具、家具尾部整族，2026-11-25 快照新增）');
-  ok(/^\s*"34905": "中秋月饼·五",$/m.test(itemBlk)
-    && /^\s*"40708": "桃花大酒坛",$/m.test(itemBlk)
-    && /^\s*"60712": "活动棋盘五星霞光百戏锦囊",$/m.test(itemBlk)
-    && /^\s*"61009": "霞光百戏票券叁",$/m.test(itemBlk),
+  ok(itemMap['34905'] === '中秋月饼·五'
+    && itemMap['40708'] === '桃花大酒坛'
+    && itemMap['60712'] === '活动棋盘五星霞光百戏锦囊'
+    && itemMap['61009'] === '霞光百戏票券叁',
     '新活动道具 / 桃花酿酒具 / 霞光票券 已补进物品名表');
-  ok(/^\s*"4100037": "烟桃·浅绯裙",$/m.test(itemBlk) && /^\s*"6101004": "清宁小楼",?$/m.test(itemBlk)
-    && /^\s*"6006136": "星月锦盒",$/m.test(itemBlk) && /^\s*"6013004": "枫染·雪顶",$/m.test(itemBlk),
+  ok(itemMap['4100037'] === '烟桃·浅绯裙' && itemMap['6101004'] === '清宁小楼'
+    && itemMap['6006136'] === '星月锦盒' && itemMap['6013004'] === '枫染·雪顶',
     '换装尾巴（一周年/烟桃）、房型、家具尾部（百味套 / 枫染·雪顶）已补进物品名表');
   const pkg = fs.readFileSync('package.json', 'utf8');
-  ok(fs.existsSync('tools/extract-maps.mjs') && fs.existsSync('tools/audit-maps.mjs')
+  ok(fs.existsSync('tools/extract-maps.mjs') && fs.existsSync('tools/audit-maps.mjs') && fs.existsSync('tools/map-code.mjs')
     && /"extract:maps": "node tools\/extract-maps\.mjs"/.test(pkg)
     && /"audit:maps": "node tools\/audit-maps\.mjs"/.test(pkg),
-    '映射对账工具：extract:maps（快照 → 精简表）+ audit:maps（精简表 vs 硬编码常量）');
+    '映射对账工具：extract:maps（快照 → 精简表）+ audit:maps（精简表 vs 硬编码常量，共用 tools/map-code.mjs 解码）');
 }
+ok(/function decodeMapCode\(code\)/.test(s) && /const DEFAULT_ITEM_NAME_MAP = decodeMapCode\(`/.test(s)
+  && !/"840027": "勋章pass卡任务补发道具"/.test(s) && !/"253": "联动分享活动-首次赠送"/.test(s),
+  '四张映射表以压缩编码内嵌（源码不再有明文 id→名称），页面 decodeMapCode() 运行时解码');
+ok(/id="mappingRuleBlock" style="display:none"/.test(s)
+  && /<div id="mappingModal" class="modal" role="dialog" aria-modal="true" hidden>/.test(s)
+  && /<div id="importMappingModal" class="modal" role="dialog" aria-modal="true" hidden>/.test(s)
+  && /#mappingModal, #importMappingModal, #mappingRuleBlock \{ display: none !important; \}/.test(s),
+  '作品集版：映射管理入口 / 两个映射模态框在界面上隐藏（能力保留）');
 
 
 // ---- 3b. 客服生涯 ----

@@ -20,6 +20,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { readEncodedMap } from './map-code.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const argv = process.argv.slice(2);
@@ -33,46 +34,14 @@ const readJson = (file) => {
   catch (e) { console.error(`✗ ${file} 不是合法 JSON：${e.message}`); return null; }
 };
 
-// ---------- 从 index.html 里切常量 ----------
+// ---------- 从 index.html 里取常量（2026-12 起是压缩编码，共用 tools/map-code.mjs 解码） ----------
 const html = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
 
-function sliceBraced(src, marker) {
-  const at = src.indexOf(marker);
-  if (at === -1) return null;
-  const start = src.indexOf('{', at);
-  if (start === -1) return null;
-  let depth = 0, inStr = false, esc = false;
-  for (let i = start; i < src.length; i++) {
-    const ch = src[i];
-    if (inStr) {
-      if (esc) esc = false;
-      else if (ch === '\\') esc = true;
-      else if (ch === '"') inStr = false;
-      continue;
-    }
-    if (ch === '"') { inStr = true; continue; }
-    if (ch === '{') depth++;
-    else if (ch === '}') { depth--; if (depth === 0) return src.slice(start, i + 1); }
-  }
-  return null;
-}
-
-const parsePairs = (src) => {
-  const out = {};
-  if (!src) return out;
-  const re = /"?(\d+)"?\s*:\s*"((?:[^"\\]|\\.)*)"/g;
-  let m;
-  while ((m = re.exec(src))) {
-    out[m[1]] = m[2].replace(/\\(.)/g, '$1');
-  }
-  return out;
-};
-
 const hard = {
-  source: parsePairs(sliceBraced(html, 'const DEFAULT_SOURCE_ID_MAP = {')),
-  activityType: parsePairs(sliceBraced(html, 'const DEFAULT_ACTIVITY_TYPE_MAP = {')),
-  pack: parsePairs(sliceBraced(html, 'const PACK_NAME_MAP = {')),
-  item: parsePairs(sliceBraced(html, 'const DEFAULT_ITEM_NAME_MAP = {')),
+  source: readEncodedMap(html, 'const DEFAULT_SOURCE_ID_MAP ='),
+  activityType: readEncodedMap(html, 'const DEFAULT_ACTIVITY_TYPE_MAP ='),
+  pack: readEncodedMap(html, 'const PACK_NAME_MAP ='),
+  item: readEncodedMap(html, 'const DEFAULT_ITEM_NAME_MAP ='),
 };
 
 // ---------- 读精简表 ----------

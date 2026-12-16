@@ -76,6 +76,11 @@ npm run verify     # 改完代码、push 前的完整自检
 - **产出**（写到 `tools/out/`，已 gitignore）：`game-data.json`（4 张表）+ `diff-report.md`（缺 / 多 / 名称不一致，另附卡包 royal 星级码表）。
 - **4 张表**：① 来源映射（`opFrom`/`from` → `DEFAULT_SOURCE_ID_MAP`）② 活动类型映射（→ `DEFAULT_ACTIVITY_TYPE_MAP`）③ 卡包表（→ `PACK_NAME_MAP`，含 `star`/`royal` 星级码）④ 物品名表（→ `DEFAULT_ITEM_NAME_MAP`，含分类）。
 - **尚未做**：C 装载方式（payload ≤150KB 时首选 C3 复用 `/api/data`）→ D 逐个消费点接入（**改话术的点先问用户**）→ E `verify.mjs` 断言 + `smoke.cjs` 第 10 节端到端 → F 拆 4 个提交。
+- **2026-12 作品集处理（用户要求：前端隐藏映射、代码里的映射压缩成特殊代码）**：
+  - 四张默认映射表 `PACK_NAME_MAP` / `DEFAULT_ITEM_NAME_MAP` / `DEFAULT_SOURCE_ID_MAP` / `DEFAULT_ACTIVITY_TYPE_MAP` 现在是 `decodeMapCode(...)`：原文 `id|名称` 逐行 → UTF-8 → 与 `MAP_CODE_KEY`（`wb-portfolio-map-2026`）循环异或 → Base64（页面里每行 160 字符）；页面启动时由 `decodeMapCode()` 解码成和原来一样的对象，**id、名称、顺序都没变**。
+  - 三个工具（`verify.mjs` / `audit-maps.mjs` / `build-game-data.mjs`）统一用 `tools/map-code.mjs` 的 `readEncodedMap()` 解码后再核对；**不要再从 index.html 用正则抓 `"id": "名称"` 明文**。改映射数据时先解码、改完按同一编码写回，再用 `verify` / `audit:maps` 对账。
+  - 前端「映射」入口（`#mappingRuleBlock`）和两个映射模态框用 `hidden` + CSS `display:none !important` 隐藏，DOM 与处理函数保留（`smoke` 6 / 6b / 6d 仍能驱动，不要把它们重新露到界面上）。`verify` 有静态断言锁着「源码里不再有明文映射 + 界面隐藏」。
+  - 这只是 Base64 + 固定密钥异或的混淆，不是加密；作品集展示够用，但不要把它当安全措施。
 - **2026-10 手工核对（用户贴了一整页 GM 玩家查询页 HTML）**：**来源映射**（`opFrom`/`from` 1–257，页面本就缺 52）与 `DEFAULT_SOURCE_ID_MAP` **256 条逐条一致**；**活动类型映射**页面 39 个板块（2 PASS卡 … 81 体力排行榜）与 `DEFAULT_ACTIVITY_TYPE_MAP` **39 条一致**；**卡包表** `PACK_NAME_MAP` 的 152/154/156/158/160/161 已按页面官方词序改成「百戏大锦囊 / 百戏超大锦囊」（原来写成「大百戏」），并补了 170–172「卡牌必得卡包展示」；**物品名表**补 419 / 783 / 804 / 997 / 4105004 / 4105005 六条、修正 769（松鼠精地块积分）/ 782（装饰松鼠精）/ 784（装饰配套喜羊羊）/ 799·800（瑶池觅宝「奖励分数 / 竞速积分」原来对调了）。**霞光 / 幻狐 的手写风格保持不动**（见「已定语义 3」）。
   - ✅ **物品名表现在已经做过「整页 vs 整表」的全量对账**（见下「第二轮」）：1697 条页面物品 + 15 条分类占位，缺/多/名称不一致都为 0。
   - ✅ 两处存疑已按页面定案（2026-10 第二轮复核）：`774` 页面原文就是「珍蚌」（`\u73cd\u868c`，不是珍虾），`997` 页面就是「茶楼经营**簿**茶壶」—— 表里现在这两条都对，别再改。
