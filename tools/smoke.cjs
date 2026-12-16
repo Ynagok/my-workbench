@@ -2818,7 +2818,7 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
       '游戏名称\t微信-梦幻消除战',
       '区服名称\t微信-梦幻消除战',
       '角色ID\t76929541',
-      '绑定的手机\t18083197970',
+      '绑定的手机\t13800000002',
       '问题描述\t【问题类型】道具丢失',
       '【问题描述】棋子丢失',
       '【棋子名称+等级】13级糕点',
@@ -2827,7 +2827,7 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
       '接管人\t未接管',
       '创建时间\t2026-10-23 13:24:01',
       '发生时间\t2026-10-20 18:55:00',
-      '联系人电话\t18083197970',
+      '联系人电话\t13800000002',
     ].join('\n');
     $('fbRawInput').value = tk;
     $('fbGenerateBtn').click();
@@ -2941,10 +2941,10 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
 
     // 用户给的原文：后台工单列表整段复制（制表符分隔，第 2 行起第一格是勾选框空的）
     const rowsText = [
-      '1536284\t一线工单\t微信\t游戏问题\t喜扑\t【问题类型】道具丢失 【问题描...\t微信-梦幻消除战\tV1\t待接管\t未接管\t18932927094\t2026-10-23 14:21:58\t\t\t ',
-      '\t1536283\t一线工单\t微信\t充值问题\t喜扑\t【问题类型】充值问题 【问题描...\t微信-梦幻消除战\tV2\t待接管\t未接管\t13018896865\t2026-10-23 14:20:40\t\t\t ',
-      '\t1536282\t一线工单\t微信\t游戏问题\t喜扑\t【问题类型】道具丢失 【问题描...\t微信-梦幻消除战\tV0\t待接管\t未接管\t17604811801\t2026-10-23 14:20:33\t\t\t ',
-      '\t1536281\t一线工单\t普通\t找回账号\t喜扑\t\t唱舞全明星\tV3\t待接管\t未接管\t15578871156\t2026-10-23 14:17:41',
+      '1536284\t一线工单\t微信\t游戏问题\t喜扑\t【问题类型】道具丢失 【问题描...\t微信-梦幻消除战\tV1\t待接管\t未接管\t13800000001\t2026-10-23 14:21:58\t\t\t ',
+      '\t1536283\t一线工单\t微信\t充值问题\t喜扑\t【问题类型】充值问题 【问题描...\t微信-梦幻消除战\tV2\t待接管\t未接管\t13800000003\t2026-10-23 14:20:40\t\t\t ',
+      '\t1536282\t一线工单\t微信\t游戏问题\t喜扑\t【问题类型】道具丢失 【问题描...\t微信-梦幻消除战\tV0\t待接管\t未接管\t13800000004\t2026-10-23 14:20:33\t\t\t ',
+      '\t1536281\t一线工单\t普通\t找回账号\t喜扑\t\t唱舞全明星\tV3\t待接管\t未接管\t13800000005\t2026-10-23 14:17:41',
     ].join('\n');
     $('fbRawInput').value = rowsText;
     $('fbGenerateBtn').click();
@@ -3009,7 +3009,7 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
       '游戏名称\t微信-梦幻消除战',
       '区服名称\t微信-梦幻消除战',
       '角色ID\t138145608',
-      '绑定的手机\t18932927094',
+      '绑定的手机\t13800000001',
       '问题描述\t【问题类型】道具丢失',
       '【问题描述】棋子丢失',
       '【棋子名称+等级】茶+13级',
@@ -3018,7 +3018,7 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
       '接管人\t未接管',
       '创建时间\t2026-10-23 14:21:58',
       '发生时间\t2026-10-19 11:00:00',
-      '联系人电话\t18932927094',
+      '联系人电话\t13800000001',
     ].join('\n');
     if ($('fbBulkBtn').getAttribute('aria-pressed') === 'true') { $('fbBulkBtn').click(); await sleep(30); }
     $('fbCardClearBtn').click();
@@ -3032,7 +3032,7 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
     check(/【角色ID】：138145608/.test(plain) && /【发生时间】：2026-10-19 11:00:00/.test(plain)
       && /【具体描述】：多次删除也是我的东西啊/.test(plain),
       '字段都填上了：角色ID / 发生时间 / 具体描述（不是一堆空行）', plain);
-    check(/编号：1536284$/.test(plain.trim()) && !/编号：18932927094/.test(plain),
+    check(/编号：1536284$/.test(plain.trim()) && !/编号：13800000001/.test(plain),
       '编号 = 工单号 1536284（不是手机号）', plain.trim().split('\n').slice(-2).join(' / '));
     check(doc.querySelectorAll('#fbCards .fb-card').length === 0,
       '巨多关着时不往卡片墙里塞东西（就走文本框）', doc.querySelectorAll('#fbCards .fb-card').length);
@@ -3053,7 +3053,7 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
 
     // 只有「字段名⇥值」几行、开头不是工单号 → 不按工单出（别把角色ID/手机号当列表行）
     const cardsBeforeBad = doc.querySelectorAll('#fbCards .fb-card').length;
-    $('fbRawInput').value = '角色ID\t138145608\n绑定的手机\t18932927094\n联系人电话\t18932927094';
+    $('fbRawInput').value = '角色ID\t138145608\n绑定的手机\t13800000001\n联系人电话\t13800000001';
     $('fbGenerateBtn').click();
     await sleep(40);
     // 往卡片上粘「内部工单」文本 → 不该被当成喜扑工单吞掉
