@@ -102,6 +102,15 @@ async function main() {
     check(!Object.keys(onDisk).some((k) => ['__proto__', 'constructor', 'prototype'].includes(k)),
       '临时文件里没有任何危险键', Object.keys(onDisk));
 
+    console.log('— 海外业务统计只存本机（/api/data/overseasBizData 已关闭）—');
+    const obPost = await req('POST', '/api/data/overseasBizData', { value: { rows: { '2026-01-01|甲': 1 } } });
+    check(obPost.status === 410, 'POST /api/data/overseasBizData → 410（旧的同步路径已关闭）', obPost.status);
+    const obGet = await req('GET', '/api/data/overseasBizData');
+    check(obGet.status === 410, 'GET /api/data/overseasBizData → 410（不会把别台设备的数据拉回来）', obGet.status);
+    const onDiskOb = JSON.parse(fs.readFileSync(TMP_DATA, 'utf-8'));
+    check(!Object.prototype.hasOwnProperty.call(onDiskOb, 'overseasBizData'),
+      '被拒的 overseasBizData 没写进 data.json', Object.keys(onDiskOb));
+
     // ---------------- 下午茶投票：/api/vote/:key ----------------
     console.log('— 下午茶投票：原子合并 + 按天作废 —');
     // 北京时间的「今天」（跟服务端同一套算法，免得跨时区跑测试时错位）

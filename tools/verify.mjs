@@ -547,6 +547,13 @@ ok(/function ovbizSaveCache\(\)/.test(s) && !/ovbizPushServer/.test(s) && !/save
   && !/fetchWithTimeout\(API_BASE \+ encodeURIComponent\(OVBIZ_KEY\)\)/.test(s)
   && !/ovbizSyncFromServer|ovbizManualSync|ovbizRowSig|ovbizMergeData/.test(s),
   '海外业务：只存本机 —— 已彻底去掉服务端同步（没有 saveData / GET / 并集合并那一套）');
+{
+  const srvSrc = fs.existsSync('server.js') ? fs.readFileSync('server.js', 'utf8') : '';
+  ok(/const LOCAL_ONLY_KEYS = new Set\(\['overseasBizData'\]\)/.test(srvSrc)
+    && /function denyLocalOnlyKey\(key, res\)/.test(srvSrc)
+    && (srvSrc.match(/if \(denyLocalOnlyKey\(key, res\)\) return;/g) || []).length === 2,
+    '海外业务：服务端也拒绝 overseasBizData 的读写（旧缓存页面不能再走 /api/data 同步）');
+}
 ok(/function ovbizEnsureLoaded\(\)/.test(s) && /ovbizEnsureLoaded\(\);/.test(s) && /let ovbizLoaded = false;/.test(s),
   '海外业务：本机数据懒加载（避开 applyState 早于 const 初始化的 TDZ 坑）');
 ok(/function ovbizStats\(\)/.test(s) && /d\.total \+= r\.total;/.test(s) && /function ovbizWeekStart\(d\)/.test(s)

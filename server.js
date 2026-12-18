@@ -42,6 +42,21 @@ function writeData(data) {
   fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), 'utf-8');
 }
 
+// ==================== 只存本机的 key（服务端拒绝同步） ====================
+// 海外业务统计只存在浏览器 localStorage（overseasBizData），页面本来就不走 /api/data。
+// 这里再兜一层：万一还开着旧的缓存页面来读/写这个 key，直接拒绝，避免又变回多设备共用一份。
+const LOCAL_ONLY_KEYS = new Set(['overseasBizData']);
+function isLocalOnlyKey(key) {
+  return LOCAL_ONLY_KEYS.has(key);
+}
+function denyLocalOnlyKey(key, res) {
+  if (isLocalOnlyKey(key)) {
+    res.status(410).json({ error: '海外业务统计只存本机浏览器，不走服务端同步' });
+    return true;
+  }
+  return false;
+}
+
 // ==================== SOP 数据（sopBundle / sop*）的口令保护 ====================
 // ⚠️ SOP 里全是内部规范（有「严禁告知玩家」的红线内容、判定阈值、升级顺序），
 //    不能像日报模板那样任何人拿到地址就能读。所以**只对 sop 开头的 key**要口令：
@@ -78,6 +93,7 @@ function denySop(req, res) {
 app.get('/api/data/:key', (req, res) => {
   const key = req.params.key;
   if (!isValidKey(key)) return res.status(400).json({ error: '非法的数据 key' });
+  if (denyLocalOnlyKey(key, res)) return;
   if (isSopKey(key) && denySop(req, res)) return;
   const data = readData();
   res.json({ value: data[key] });
@@ -87,6 +103,7 @@ app.get('/api/data/:key', (req, res) => {
 app.post('/api/data/:key', (req, res) => {
   const key = req.params.key;
   if (!isValidKey(key)) return res.status(400).json({ error: '非法的数据 key' });
+  if (denyLocalOnlyKey(key, res)) return;
   if (isSopKey(key) && denySop(req, res)) return;
   const data = readData();
   data[key] = req.body.value;
