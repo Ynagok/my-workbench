@@ -2105,7 +2105,9 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
   {
     check(!doc.querySelector('.tab-btn[data-tab="sop"]') && !$('tab-sop'),
       'SOP 助手已从页面移除：侧边栏没有入口，#tab-sop 也不存在');
-    check(!/sop/i.test(doc.body.textContent),
+    // 映射表 Base64 正文可能碰巧带 sop 字样：检查前先剥掉编码块（只看真实代码 / 文本）
+    const bodyNoMapCode = doc.body.textContent.replace(/decodeMapCode\(`[\s\S]*?`\)/g, 'decodeMapCode(``)');
+    check(!/sop/i.test(bodyNoMapCode),
       'SOP 助手已从页面移除：整页（含内联脚本）不再出现 sop 字样，没留死代码');
   }
 

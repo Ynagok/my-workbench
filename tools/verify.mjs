@@ -164,7 +164,10 @@ ok(['253', '254', '255', '256', '257'].every(k => sourceMap[k] && itemMap[k] ===
 {
   ok(activityMap['75'] === '95打怪棋盘', '活动类型映射已补 75（95打怪棋盘）');
   const actN = Object.keys(activityMap).length;
-  ok(actN === 45, `活动类型映射键数 = ${actN}（应为 45）`);
+  ok(actN === 50, `活动类型映射键数 = ${actN}（应为 50）`);
+  ok(activityMap['1'] === '集卡' && activityMap['52'] === '活动棋盘pass卡' && activityMap['80'] === '茶楼经营(勋章)活动'
+    && activityMap['88'] === '双层转盘' && activityMap['89'] === '绚烂挑战',
+    '活动类型映射已补 1 / 52 / 80 / 88 / 89（集卡、活动棋盘pass卡、茶楼经营(勋章)活动、双层转盘、绚烂挑战，2026-12-18 快照新增）');
   ok(activityMap['84'] === '新拼图活动', '活动类型映射已补 84（新拼图活动，2026-10 第三轮快照新增）');
   ok(activityMap['87'] === '糖葫芦2v2', '活动类型映射已补 87（糖葫芦2v2，2026-11 快照新增）');
   ok(activityMap['85'] === '奖励小径' && activityMap['86'] === '活动周卡' && activityMap['92'] === '走地图双倍体力buff',
@@ -181,7 +184,7 @@ ok(sourceMap['258'] === '走地图活动-棋子兑换活动体力' && sourceMap[
   // 卡包 151–179 名称一致（173–179 沿用「霞光/幻狐 N 星锦囊」手写风格，见已定语义 3），
   // 物品名表补了页面有、代码缺的 96 条（新活动道具 / 桃花酿酒具 / 一周年·烟桃换装 / 枫染与永安家具尾部）。
   const itemN = Object.keys(itemMap).length;
-  ok(itemN >= 1837, `物品名映射 ${itemN} 条（2026-12-12 整页对账后应 ≥ 1837）`);
+  ok(itemN >= 1853, `物品名映射 ${itemN} 条（2026-12-18 整页对账后应 ≥ 1853）`);
   ok(itemMap['840027'] === '勋章pass卡任务补发道具' && itemMap['840042'] === '勋章77棋盘图鉴补发道具'
     && itemMap['840043'] === '七日任务使用行动力补发',
     '物品名映射已补 840027–840043（勋章…补发道具整族 + 2026-11-25 新增的「七日任务使用行动力补发」）');
@@ -196,6 +199,14 @@ ok(sourceMap['258'] === '走地图活动-棋子兑换活动体力' && sourceMap[
   ok(itemMap['4100037'] === '烟桃·浅绯裙' && itemMap['6101004'] === '清宁小楼'
     && itemMap['6006136'] === '星月锦盒' && itemMap['6013004'] === '枫染·雪顶',
     '换装尾巴（一周年/烟桃）、房型、家具尾部（百味套 / 枫染·雪顶）已补进物品名表');
+  ok(itemMap['421'] === '青草点' && itemMap['819'] === '寻物钥匙' && itemMap['820'] === '寻物过关道具'
+    && itemMap['823'] === '走地图限时宝箱活动积分道具' && itemMap['824'] === '莲花灯'
+    && itemMap['825'] === '多轮闯关活动积分道具' && itemMap['32207'] === '祝鸿渐的回礼'
+    && itemMap['60713'] === '活动棋盘素面锦囊' && itemMap['60717'] === '活动棋盘鎏金锦囊'
+    && itemMap['61010'] === '一枚转盘勋章' && itemMap['61013'] === '一堆转盘勋章',
+    '物品名映射已补 421 / 819 / 820 / 823–825 / 32207 / 60713–60717 / 61010–61013（2026-12-18 快照新增）');
+  ok(itemMap['705'] === '风筝' && itemMap['3000009'] === '119活动棋盘能量',
+    '按 2026-12-18 快照修正物品名：705 云端寻宝 → 风筝、3000009 比翼鸟 → 119活动棋盘能量');
   const pkg = fs.readFileSync('package.json', 'utf8');
   ok(fs.existsSync('tools/extract-maps.mjs') && fs.existsSync('tools/audit-maps.mjs') && fs.existsSync('tools/map-code.mjs')
     && /"extract:maps": "node tools\/extract-maps\.mjs"/.test(pkg)
@@ -860,9 +871,11 @@ ok(!/parseSmartLog\(raw, \{ keepIgnored/.test(s),
   '跟「资源流水解析」的联动也一起删掉（那条流程现在没消费方）');
 
 // ---- 3h. SOP 助手已整块删除（2026-10，用户要求）；服务端的 sop 口令关与 seed 工具保留 ----
-ok(!/sop/i.test(s),
+// 四张映射表的 Base64 正文可能碰巧出现 sop 字样，做反向断言前先把编码块剥掉（只看真实代码 / DOM）
+const sNoMapCode = s.replace(/decodeMapCode\(`[\s\S]*?`\)/g, 'decodeMapCode(``)');
+ok(!/sop/i.test(sNoMapCode),
   'SOP 助手已从页面上整块删除（侧边栏 / 页面 / 样式 / 脚本 / 绑定里都不再出现 sop）');
-ok(!/\bsop[A-Z_$]/i.test(s) && !/\.sop-/.test(s) && !/#sop/.test(s) && !/data-sop/.test(s),
+ok(!/\bsop[A-Z_$]/i.test(sNoMapCode) && !/\.sop-/.test(sNoMapCode) && !/#sop/.test(sNoMapCode) && !/data-sop/.test(sNoMapCode),
   'SOP 的样式类 / id / data 属性也清干净了，没留死代码');
 ok(/const SOP_TOKEN = process\.env\.SOP_TOKEN \|\| '';/.test(sv) && /const SOP_KEY_RE = \/\^sop\/i;/.test(sv)
   && /function denySop\(req, res\)/.test(sv) && /res\.status\(403\)\.json\(\{ error: 'SOP 口令不对' \}\)/.test(sv)
@@ -1044,12 +1057,13 @@ ok(/const SD_SCHEDULE = \[/.test(s)
   && /'40\|2026\/11\/30 8:00~2026\/12\/9 7:59'/.test(s)
   && /'41\|2026\/12\/7 8:00~2026\/12\/16 7:59'/.test(s)
   && /'42\|2026\/12\/14 8:00~2026\/12\/23 7:59'/.test(s)
-  && (s.match(/'\d+\|20\d\d\//g) || []).length === 40
+  && /'43\|2026\/12\/21 8:00~2026\/12\/30 7:59'/.test(s)
+  && (s.match(/'\d+\|20\d\d\//g) || []).length === 41
   && /function sdScheduleOf\(id\)/.test(s) && /function sdScheduleTail\(id\)/.test(s)
   && /const scheds = \{\}, schedOrder = \[\];/.test(s)
   && /活动排期 ' \+ one \+ sdScheduleTail\(one\)/.test(s)
   && /活动排期 ' \+ sec\.key \+ sdScheduleTail\(sec\.key\)/.test(s),
-  '七日任务：内置 40 条活动排期（id → 起止时间，2026-11 快照补了 38 / 39，2026-11-25 补了 40，2026-12-12 补了 41 / 42），抬头写「活动排期 N：时间窗」；一次粘多期日志时按期分段（每段写排期 + 时间窗 + 几个任务）');
+  '七日任务：内置 41 条活动排期（id → 起止时间，2026-11 快照补了 38 / 39，2026-11-25 补了 40，2026-12-12 补了 41 / 42，2026-12-18 补了 43），抬头写「活动排期 N：时间窗」；一次粘多期日志时按期分段（每段写排期 + 时间窗 + 几个任务）');
 ok(/data-sub="color">🎨 涂色</.test(s) && /id="sub-panel-color"/.test(s)
   && /id="coloringCard"/.test(s) && /id="coloringPalette"/.test(s) && /id="coloringPics"/.test(s)
   && /id="coloringCustomColor"/.test(s) && /id="coloringCanvas"/.test(s)
