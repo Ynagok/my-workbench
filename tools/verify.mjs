@@ -532,6 +532,12 @@ ok(/data-tab="overseas"/.test(s) && /id="tab-overseas"/.test(s) && /海外业务
     '海外业务：10 个统计项已定义（异世界群维系…监控封号，已删「邮件+SDK（猫旅馆物语）」）');
   ok(!/邮件\+SDK（猫旅馆物语）/.test(ovbizBlk) && !/catinn_sdk/.test(ovbizBlk),
     '海外业务：统计项里不含「邮件+SDK（猫旅馆物语）」');
+  ok((ovbizBlk.match(/short: '/g) || []).length === 10 && /short: '群维系\(繁花\+\)'/.test(ovbizBlk),
+    '海外业务：10 个统计项都带 short 表头（每日明细 / 月度表的列名不再空白）');
+  ok(/const fullCols = \['@date', '@name', '@shift', 'sj_group', null, null, 'mhl_group', null,/.test(s)
+    && /maxCells >= 18 && maxCells > headerCols\.length/.test(s)
+    && /res\.realigned/.test(s),
+    '海外业务：表头比数据少列（简化表头 + 完整周报数据）时按完整周报列序重排，不把群维系 / 工单 / 监控错位');
 }
 ok(/function ovbizSplitLine\(line\)/.test(s) && /indexOf\('\\t'\) !== -1/.test(s) && /careerParseDate\(raw\)/.test(s)
   && /'22'\] = '@date'/.test(s),

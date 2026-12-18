@@ -1544,6 +1544,26 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
     check(ovbizReqs().length === 0, '海外业务：清空也不发请求（服务端从头到尾没被碰过）', ovbizReqs().length);
     check(!serverData.overseasBizData, '海外业务：服务端仍然没有这份数据');
     check(/已清空本机的 4 行/.test($('ovbizHint').textContent), '海外业务：清空有提示（只讲本机）', $('ovbizHint').textContent);
+    // 2026-12-18 回归：表头是 10 项简化版、数据却是完整周报（多 猫之城 / 国内动物领主VIP / 邮件+SDK / 塔防FB 4 列）
+    // → 按表头位置会整体错位（群维系/工单/监控跑到别的项里），应按完整周报列序重排
+    const mixCsv = [
+      '日期,人员,班次,异世界群维系,（繁花+乐缤纷+梦幻）群维系,海外SSO工单量（全产品）,海外CP后台工单（全产品）,海外邮件（全产品）,海外FB（全产品）,商店回复,SSO国内工单,监控禁言,监控封号,总计,特殊问题',
+      '2026/12/14,温泽鸿,B,0,0,0,8,0,28,0,0,10,4,0,0,1,26,77,已完成记录,0; 0',
+      '2026/12/14,陈智锋,F,0,0,0,3,0,17,1,0,2,3,1,0,0,2,29,已完成记录,0; 0',
+    ].join('\n');
+    $('ovbizPasteArea').value = mixCsv;
+    $('ovbizImportBtn').click();
+    await sleep(60);
+    const mixSaved = ovbizSaved();
+    check(/表头比数据少列/.test($('ovbizHint').textContent)
+      && mixSaved && mixSaved.rows['2026-12-14|温泽鸿'].total === 77
+      && mixSaved.rows['2026-12-14|陈智锋'].total === 29
+      && /106/.test($('ovbizDailyTable').textContent)
+      && /群维系\(繁花\+\)/.test($('ovbizDailyTable').textContent),
+      '海外业务：简化表头 + 完整周报数据也能对齐（总量 106，群维系/工单/监控不再错位）',
+      $('ovbizHint').textContent + ' / ' + $('ovbizDailyTable').textContent.replace(/\s+/g, ' ').slice(0, 80));
+    $('ovbizClearBtn').click();
+    await sleep(40);
   }
 
   console.log('--- 8h. 反馈模板（选模板 / 选来源 → 反馈格式）---');

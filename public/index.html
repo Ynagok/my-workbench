@@ -12509,16 +12509,16 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                     //    用户明确要求（原来是三个人共用服务端一份）。换设备要用「导出CSV / 粘贴导入」搬。
                                     const OVBIZ_KEY = 'overseasBizData';
                                     const OVBIZ_ITEMS = [
-                                        { key: 'sj_group', label: '异世界群维系' },
-                                        { key: 'mhl_group', label: '（繁花+乐缤纷+梦幻）群维系' },
-                                        { key: 'ov_sso', label: '海外SSO工单量（全产品）' },
-                                        { key: 'ov_cp', label: '海外CP后台工单（全产品）' },
-                                        { key: 'ov_email', label: '海外邮件（全产品）' },
-                                        { key: 'ov_fb', label: '海外FB（全产品）' },
-                                        { key: 'store_reply', label: '商店回复' },
-                                        { key: 't_sso', label: 'SSO国内工单' },
-                                        { key: 'mute', label: '监控禁言' },
-                                        { key: 'ban', label: '监控封号' }
+                                        { key: 'sj_group', label: '异世界群维系', short: '异世界群维系' },
+                                        { key: 'mhl_group', label: '（繁花+乐缤纷+梦幻）群维系', short: '群维系(繁花+)' },
+                                        { key: 'ov_sso', label: '海外SSO工单量（全产品）', short: '海外SSO' },
+                                        { key: 'ov_cp', label: '海外CP后台工单（全产品）', short: 'CP后台' },
+                                        { key: 'ov_email', label: '海外邮件（全产品）', short: '海外邮件' },
+                                        { key: 'ov_fb', label: '海外FB（全产品）', short: '海外FB' },
+                                        { key: 'store_reply', label: '商店回复', short: '商店回复' },
+                                        { key: 't_sso', label: 'SSO国内工单', short: '国内SSO' },
+                                        { key: 'mute', label: '监控禁言', short: '禁言' },
+                                        { key: 'ban', label: '监控封号', short: '封号' }
                                     ];
                                     // 表头写法跟本表不一致时的别名（比对前会去掉空白、把全角括号归一成半角）
                                     const OVBIZ_ALIASES = {
@@ -12616,34 +12616,59 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                     }
                                     function ovbizParse(text) {
                                         const lines = String(text || '').split(/\r?\n/).filter(l => l.trim());
-                                        if (!lines.length) return { rows: [], skipped: 0, mismatch: 0 };
+                                        if (!lines.length) return { rows: [], skipped: 0, mismatch: 0, realigned: false };
                                         const first = ovbizSplitLine(lines[0]);
                                         const hasHeader = first.some(c => /人员|班次|总计|特殊问题|群维系|工单|监控|商店回复/.test(c));
-                                        const cols = hasHeader
+                                        const headerCols = hasHeader
                                             ? first.map(c => OVBIZ_COLUMNS[careerNormHeader(c)] || null)
                                             : ['@date', '@name', '@shift'].concat(OVBIZ_ITEMS.map(i => i.key), ['@total', '@note']);
-                                        const out = [];
-                                        let skipped = 0, mismatch = 0;
-                                        for (let i = hasHeader ? 1 : 0; i < lines.length; i++) {
-                                            const cells = ovbizSplitLine(lines[i]);
-                                            if (!cells.join('').trim()) continue;   // 空白行直接跳过
-                                            const rec = { date: '', name: '', shift: '', items: {}, total: 0, note: '', sheetTotal: null };
-                                            for (let c = 0; c < cols.length; c++) {
-                                                const ck = cols[c], raw = cells[c];
-                                                if (!ck || raw === undefined || raw === '') continue;
-                                                if (ck === '@date') rec.date = careerParseDate(raw);
-                                                else if (ck === '@name') rec.name = raw;
-                                                else if (ck === '@shift') rec.shift = raw;
-                                                else if (ck === '@note') rec.note = raw;
-                                                else if (ck === '@total') { const n = parseFloat(String(raw).replace(/,/g, '')); rec.sheetTotal = isNaN(n) ? null : n; }
-                                                else { const n = parseFloat(String(raw).replace(/[^\d.\-]/g, '')); if (n) rec.items[ck] = n; }
+                                        const dataLines = lines.slice(hasHeader ? 1 : 0);
+                                        function parseWith(cols) {
+                                            const out = [];
+                                            let skipped = 0, mismatch = 0;
+                                            for (const line of dataLines) {
+                                                const cells = ovbizSplitLine(line);
+                                                if (!cells.join('').trim()) continue;   // 空白行直接跳过
+                                                const rec = { date: '', name: '', shift: '', items: {}, total: 0, note: '', sheetTotal: null };
+                                                for (let c = 0; c < cols.length; c++) {
+                                                    const ck = cols[c], raw = cells[c];
+                                                    if (!ck || raw === undefined || raw === '') continue;
+                                                    if (ck === '@date') rec.date = careerParseDate(raw);
+                                                    else if (ck === '@name') rec.name = raw;
+                                                    else if (ck === '@shift') rec.shift = raw;
+                                                    else if (ck === '@note') rec.note = raw;
+                                                    else if (ck === '@total') { const n = parseFloat(String(raw).replace(/,/g, '')); rec.sheetTotal = isNaN(n) ? null : n; }
+                                                    else { const n = parseFloat(String(raw).replace(/[^\d.\-]/g, '')); if (n) rec.items[ck] = n; }
+                                                }
+                                                if (!/^\d{4}-\d{2}-\d{2}$/.test(rec.date)) { skipped++; continue; }
+                                                rec.total = OVBIZ_ITEMS.reduce((a, it) => a + (rec.items[it.key] || 0), 0);
+                                                if (rec.sheetTotal !== null && Math.abs(rec.sheetTotal - rec.total) > 0.5) mismatch++;
+                                                out.push(rec);
                                             }
-                                            if (!/^\d{4}-\d{2}-\d{2}$/.test(rec.date)) { skipped++; continue; }
-                                            rec.total = OVBIZ_ITEMS.reduce((a, it) => a + (rec.items[it.key] || 0), 0);
-                                            if (rec.sheetTotal !== null && Math.abs(rec.sheetTotal - rec.total) > 0.5) mismatch++;
-                                            out.push(rec);
+                                            return { rows: out, skipped: skipped, mismatch: mismatch };
                                         }
-                                        return { rows: out, skipped: skipped, mismatch: mismatch };
+                                        let res = parseWith(headerCols);
+                                        // 容错：表头是 10 项的简化版、数据却被复制成完整周报（多出猫之城 / 国内动物领主VIP /
+                                        // 邮件+SDK / 塔防FB 4 列）时，按表头位置会整体错位（群维系/工单等跑到别的项里）。
+                                        // 数据列够宽（≥18）就再按完整周报的固定列序算一遍，哪个跟「总计」对得更齐用哪个。
+                                        if (hasHeader) {
+                                            let maxCells = 0;
+                                            for (const line of dataLines) {
+                                                const n = ovbizSplitLine(line).length;
+                                                if (n > maxCells) maxCells = n;
+                                            }
+                                            if (maxCells >= 18 && maxCells > headerCols.length) {
+                                                const fullCols = ['@date', '@name', '@shift', 'sj_group', null, null, 'mhl_group', null,
+                                                    'ov_sso', 'ov_cp', null, 'ov_email', 'ov_fb', 'store_reply', 't_sso', 'mute', 'ban',
+                                                    '@total', null, '@note'];
+                                                const alt = parseWith(fullCols);
+                                                if (alt.rows.length && alt.mismatch < res.mismatch) {
+                                                    res = Object.assign(alt, { realigned: true });
+                                                }
+                                            }
+                                        }
+                                        if (res.realigned === undefined) res.realigned = false;
+                                        return res;
                                     }
                                     function ovbizWeekStart(d) {
                                         const ts = Date.parse(d + 'T00:00:00Z');
@@ -14035,6 +14060,7 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                         ovbizSetHint('已导入 ' + res.rows.length + ' 行（新增 ' + add + '，覆盖同人同日 ' + over + '）· 覆盖 '
                                             + Object.keys(daySet).length + ' 天'
                                             + (res.skipped ? '，跳过 ' + res.skipped + ' 行（日期无法识别）' : '')
+                                            + (res.realigned ? '；表头比数据少列，已按完整周报列序对齐' : '')
                                             + (res.mismatch ? '；有 ' + res.mismatch + ' 行「总计」与各项之和对不上，已按各项之和入账' : ''));
                                     }
                                     // 📌 增量导入（用户要求）：只补「本机还没有的日期」，已存在的日期整段跳过
@@ -14073,6 +14099,7 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                         ovbizSaveCache();      // ⚠️ 只写本机 localStorage
                                         ovbizRender();
                                         ovbizSetHint('增量导入 ' + add + ' 行（新增 ' + Object.keys(newDays).length + ' 天）· 跳过 ' + skip + ' 行（本机已有那些日期）'
+                                            + (res.realigned ? '；表头比数据少列，已按完整周报列序对齐' : '')
                                             + (res.skipped ? '，另有 ' + res.skipped + ' 行日期无法识别' : ''));
                                     }
                                     function daysOf(rows) {
