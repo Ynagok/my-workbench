@@ -5814,6 +5814,7 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                             g5_wx: 0, g5_dy: 0, g5_alipay: 0,
                                             g6_wx: 0, g6_dy: 0, g6_dyol: 0,
                                             g7_wx: 0, g7_dy: 0, g7_dyol: 0,
+                                            g8_dx: 0,
                                             pending: ''
                                         },
                                         overseas: {
@@ -5877,6 +5878,8 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                         { key: 'dshop_online', label: '⑦梦幻抖店·在线', type: 'number', group: 'g7' },
                                         { key: 'dshop_service', label: '⑦梦幻抖店·服务工单', type: 'number', group: 'g7' },
                                         { key: 'dshop_after', label: '⑦梦幻抖店·售后工单', type: 'number', group: 'g7' },
+                                        // 2026-12 用户：「工单日报增加“初七的心跳回忆”这个游戏的抖小」
+                                        { key: 'g8_dx', label: '⑧初七的心跳回忆·抖小', type: 'number', group: 'g8' },
                                         { key: 'pending', label: '待跟进', type: 'textarea', group: 'note', fullWidth: true, placeholder: '例：xxx问题需要跟进' }
                                     ];
                                     // 日报表单的分组（顺序 = 表单里从上到下的顺序；字段通过 group 归组）
@@ -5890,6 +5893,7 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                         { id: 'g5', title: '⑤ 伙伴弹途', sub: '微信 · 抖音' },
                                         { id: 'g6', title: '⑥ 异世界勇者', sub: '微信 · 抖音' },
                                         { id: 'g7', title: '⑦ 梦幻抖店', sub: '在线 · 服务工单 · 售后工单' },
+                                        { id: 'g8', title: '⑧ 初七的心跳回忆', sub: '抖小' },
                                         { id: 'note', title: '📝 待跟进', sub: '写进日报正文，一行一条' }
                                     ];
 
@@ -11006,6 +11010,7 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                             text += `      ⑥异世界勇者微信【${d.g7_wx || 0}】，抖音【${d.g7_dy || 0}】\n`;
                                             // ⑦ 这三项用户模板里是空【】（没填就留空），所以不带 `|| 0`
                                             text += `      ⑦梦幻抖店在线【${d.dshop_online || ''}】，服务工单【${d.dshop_service || ''}】，售后工单【${d.dshop_after || ''}】\n`;
+                                            text += `      ⑧初七的心跳回忆抖小【${d.g8_dx || 0}】\n`;
                                             text += `\n${date.month}.${date.day}待跟进：${d.pending || ''}\n`;
 
                                             const customs = dailyData.ticketCustom || [];
@@ -12177,14 +12182,14 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                     // 标签 → 日报字段 key：直接从 daily 字段定义推导，日报改了这里自动跟着变
                                     const CAREER_TICKET_LABEL_TO_KEY = (function () {
                                         const m = {};
-                                        const circles = ['①', '②', '③', '④', '⑤', '⑥', '⑦'];
+                                        const circles = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'];
                                         for (const f of DAILY_TICKET_FIELDS) {
                                             if (f.type !== 'number') continue;
                                             m[f.label] = f.key;                       // 「SSO工单」「爱江山CP后台」
                                             m[f.label.replace(/·/g, '')] = f.key;     // 日报正文里写成「①繁花微信【2】」
                                             // ①~⑦ 的号码会挪（2026-11 新模板：③不差钱退场、③你的江湖…⑥异世界勇者、⑦梦幻抖店），
                                             // 所以「游戏名 + 平台」的写法**所有圆号都认**，旧日报文本照样能导进来。
-                                            const mm = f.label.match(/^([①②③④⑤⑥⑦])?(.+?)·(.+)$/);
+                                            const mm = f.label.match(/^([①②③④⑤⑥⑦⑧])?(.+?)·(.+)$/);
                                             if (mm) {
                                                 [''].concat(circles).forEach(function (c) {
                                                 m[c + mm[2] + '·' + mm[3]] = f.key;
@@ -12273,7 +12278,7 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                             if (hn) { if (!cur.name) cur.name = hn[1].trim(); continue; }
                                             const body = line.replace(/^\d+、/, '');
                                             // ③ 组行：①繁花微信【2】，抖音【0】，dy在线【0】，手Q【0】
-                                            const mg = body.match(/^([①②③④⑤⑥⑦][^【]*?)(微信|抖音|dy在线|手Q|支付宝后台)【(\d*)】/);
+                                            const mg = body.match(/^([①②③④⑤⑥⑦⑧][^【]*?)(微信|抖音|dy在线|手Q|支付宝后台|抖小)【(\d*)】/);
                                             if (mg) {
                                                 const prefix = mg[1];
                                                 const put = (plat, val) => {
@@ -12282,7 +12287,7 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                                     if (k) cur.t[k] = parseInt(val, 10) || 0;
                                                 };
                                                 put(mg[2], mg[3]);
-                                                for (const mm of body.matchAll(/[，,]\s*(微信|抖音|dy在线|手Q|支付宝后台)【(\d*)】/g)) {
+                                                for (const mm of body.matchAll(/[，,]\s*(微信|抖音|dy在线|手Q|支付宝后台|抖小)【(\d*)】/g)) {
                                                     put(mm[1], mm[2]);
                                                 }
                                                 cur.hasTicket = true;

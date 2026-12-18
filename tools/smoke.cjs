@@ -691,6 +691,9 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
   if (g6wx) { g6wx.value = '5'; fire(g6wx, 'input'); }
   const dshop = $('dailyFormTicket').querySelector('[data-key="dshop_service"]');
   if (dshop) { dshop.value = '2'; fire(dshop, 'input'); }
+  const g8 = $('dailyFormTicket').querySelector('[data-key="g8_dx"]');
+  check(!!g8, '⑧初七的心跳回忆·抖小 输入项已渲染');
+  if (g8) { g8.value = '4'; fire(g8, 'input'); }
   $('generateDailyBtn').click();
   const report = $('dailyResultArea').value;
   check(report.includes('1、SSO工单') && report.includes('2、乐缤纷CP后台'), '正文 1、2 两行按新模板', report.split('\n').slice(2, 4).join(' | '));
@@ -700,10 +703,12 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
   check(report.includes('⑤伙伴弹途微信【5】，抖音【0】'), '⑤ 行数值正确带入', (report.match(/⑤.*/) || [''])[0]);
   check(report.includes('⑥异世界勇者微信【0】，抖音【0】'), '⑥ 异世界勇者那行已生成', (report.match(/⑥.*/) || [''])[0]);
   check(report.includes('⑦梦幻抖店在线【】，服务工单【2】，售后工单【】'), '⑦ 梦幻抖店三项（没填的留空【】、填了的带数）', (report.match(/⑦.*/) || [''])[0]);
+  check(report.includes('⑧初七的心跳回忆抖小【4】'), '⑧ 初七的心跳回忆·抖小 那行已生成', (report.match(/⑧.*/) || [''])[0]);
   check(/\n\d+\.\d+待跟进：/.test(report), '末行是「月.日待跟进：…」（同一行，不再换行）', (report.match(/待跟进.*/) || [''])[0]);
-  check(report.indexOf('⑤伙伴弹途') < report.indexOf('⑥异世界勇者') && report.indexOf('⑥异世界勇者') < report.indexOf('⑦梦幻抖店'), '⑥⑦ 排在 ⑤ 之后，顺序正确');
-  // ⑦ 梦幻抖店是这次新加的统计项，清掉别影响后面「工单侧 17 分」的基线
+  check(report.indexOf('⑤伙伴弹途') < report.indexOf('⑥异世界勇者') && report.indexOf('⑥异世界勇者') < report.indexOf('⑦梦幻抖店') && report.indexOf('⑦梦幻抖店') < report.indexOf('⑧初七的心跳回忆'), '⑥⑦⑧ 排在 ⑤ 之后，顺序正确');
+  // ⑦ 梦幻抖店 / ⑧ 初七的心跳回忆 是这次新加的统计项，清掉别影响后面「工单侧 17 分」的基线
   if (dshop) { dshop.value = ''; fire(dshop, 'input'); }
+  if (g8) { g8.value = ''; fire(g8, 'input'); }
 
   console.log('--- 8. 模态框 Esc 关闭 ---');
   $('manageSourceRulesBtn').click();
@@ -1087,6 +1092,7 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
   doc.querySelector('.tab-btn[data-tab="career"]').click();   // 切到客服生涯
   await sleep(40);
   check(/累计工作量\s*70/.test(kpiText()), 'KPI：累计工作量 70（工单 17 + 海外 53）', kpiText().slice(0, 60));
+
   check(/完整记录天数\s*1/.test(kpiText()), 'KPI：完整记录 1 天', kpiText().slice(0, 120));
   check(/日均工作量\s*70/.test(kpiText()) && /最高单日\s*70/.test(kpiText()), 'KPI：日均/最高单日 = 70');
   check(/最长连续记录\s*1 天/.test(kpiText()), 'KPI：连续记录天数');
@@ -1106,7 +1112,8 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
     && /①繁花·微信/.test(sideTicket) && /④梦幻消除战·微信/.test(sideTicket) && /⑥异世界勇者·微信/.test(sideTicket)
     && /⑦梦幻抖店·服务工单/.test(sideTicket)
     && !/dy在线/.test(sideTicket) && !/异世界群维系/.test(sideTicket) && !/猫之城/.test(sideTicket),
-    '工单侧 = 工单日报全部字段（跟正文一致的 21 项，含新的⑦梦幻抖店）；dy在线等模板外的项已不在', sideTicket.slice(0, 60));
+    '工单侧 = 工单日报全部字段（跟正文一致的 22 项，含新的⑦梦幻抖店 / ⑧初七的心跳回忆·抖小）；dy在线等模板外的项已不在', sideTicket.slice(0, 60));
+  check(/初七的心跳回忆·抖小/.test(sideTicket), '工单侧明细含「⑧初七的心跳回忆·抖小」', sideTicket.slice(0, 80));
   check(/异世界群维系/.test(sideOverseas) && /（梦幻\/繁花\/乐缤纷）群维系/.test(sideOverseas)
     && /国内工单/.test(sideOverseas) && /海外CP后台工单/.test(sideOverseas) && /海外FB·月光/.test(sideOverseas) && /监控禁言/.test(sideOverseas),
     '海外侧含 异世界群维系 /（梦幻/繁花/乐缤纷）群维系 / 国内工单 / 海外CP后台工单 / 海外FB·月光 / 禁言封号');
@@ -2310,18 +2317,18 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
     doc.querySelector('.tab-btn[data-tab="daily"]').click();
     await sleep(60);
     const ticketForm = $('dailyFormTicket');
-    check(ticketForm.querySelectorAll('.daily-group').length === 10,
-      '工单日报表单分成 10 组（一片一组）', ticketForm.querySelectorAll('.daily-group').length);
+    check(ticketForm.querySelectorAll('.daily-group').length === 11,
+      '工单日报表单分成 11 组（一片一组）', ticketForm.querySelectorAll('.daily-group').length);
     const titles = Array.from(ticketForm.querySelectorAll('.dg-title')).map(el => el.textContent);
     check(titles.indexOf('① 繁花') !== -1 && titles.indexOf('⑥ 异世界勇者') !== -1
-      && titles.indexOf('⑦ 梦幻抖店') !== -1
+      && titles.indexOf('⑦ 梦幻抖店') !== -1 && titles.indexOf('⑧ 初七的心跳回忆') !== -1
       && titles.some(t => t.indexOf('1、SSO工单') === 0) && titles.indexOf('② 乐缤纷') !== -1,
-      '组标题跟日报正文对齐（1、SSO工单… / ① 繁花 … ⑦ 梦幻抖店）', titles.join(' | '));
+      '组标题跟日报正文对齐（1、SSO工单… / ① 繁花 … ⑦ 梦幻抖店 / ⑧ 初七的心跳回忆）', titles.join(' | '));
     const nums = Array.from(ticketForm.querySelectorAll('.dg-n')).map(el => el.textContent);
-    check(nums[0] === '01' && nums[nums.length - 1] === '10',
-      '每组带两位数编号（01…10）', nums.join(','));
-    check(ticketForm.querySelectorAll('[data-key]').length === 24,
-      '24 项：跟日报正文一一对应（姓名/班次 + 三行），没填不进的项', ticketForm.querySelectorAll('[data-key]').length);
+    check(nums[0] === '01' && nums[nums.length - 1] === '11',
+      '每组带两位数编号（01…11）', nums.join(','));
+    check(ticketForm.querySelectorAll('[data-key]').length === 25,
+      '25 项：跟日报正文一一对应（姓名/班次 + 三行 + ⑧），没填不进的项', ticketForm.querySelectorAll('[data-key]').length);
     const g1 = ticketForm.querySelector('[data-group="g1"]');
     const g1Keys = Array.from(g1.querySelectorAll('[data-key]')).map(el => el.dataset.key);
     check(g1Keys.join(',') === 'g1_wx,g1_dy,g1_qq',
@@ -2338,6 +2345,12 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
     const g7Keys = Array.from(ticketForm.querySelectorAll('[data-group="g7"] [data-key]')).map(el => el.dataset.key);
     check(g7Keys.join(',') === 'dshop_online,dshop_service,dshop_after',
       '⑦ 梦幻抖店那一片是 在线 / 服务工单 / 售后工单', g7Keys.join(','));
+    const g8Group = ticketForm.querySelector('[data-group="g8"]');
+    const g8Keys = g8Group ? Array.from(g8Group.querySelectorAll('[data-key]')).map(el => el.dataset.key) : [];
+    check(g8Keys.join(',') === 'g8_dx',
+      '⑧ 初七的心跳回忆那一片是 抖小', g8Keys.join(','));
+    const g8Label = g8Group ? Array.from(g8Group.querySelectorAll('label')).map(el => el.textContent).join(',') : '';
+    check(g8Label === '⑧初七的心跳回忆·抖小', '⑧ 字段名是「⑧初七的心跳回忆·抖小」', g8Label);
     check(!ticketForm.querySelector('[data-group="extra"]') && !ticketForm.querySelector('[data-group="misc"]'),
       '正文里没有的项（dy在线 / 爱江山·繁花·不差钱 CP后台 / 不差钱三平台）已从表单去掉');
     const noteChip = ticketForm.querySelector('[data-group="note"] [data-fill]');
@@ -2376,8 +2389,8 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
       '这一片的标题从「工单」改成「后台工单」', workTitle && workTitle.textContent);
     $('dailyTabTicket').click();
     await sleep(40);
-    check($('dailyFormTicket').querySelectorAll('.daily-group').length === 10
-      && $('dailyFormTicket').querySelectorAll('[data-key]').length === 24,
+    check($('dailyFormTicket').querySelectorAll('.daily-group').length === 11
+      && $('dailyFormTicket').querySelectorAll('[data-key]').length === 25,
       '切回工单栏重新渲染，分组与字段数都还原');
   }
 

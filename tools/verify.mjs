@@ -240,9 +240,10 @@ ok(/data-tab="career"/.test(s) && /id="tab-career"/.test(s), '客服生涯标签
   ok(/const CAREER_TICKET_EXCLUDE_PREFIX = \[\]/.test(s),
     '工单侧不排除任何字段（用户清单：SSO工单…⑦异世界勇者 全要）');
   const genTicket = ticketFields.slice();
-  ok(ticketFields.length === 21 && genTicket.length === 21, `工单侧 = 工单日报全部 ${genTicket.length} 个数值字段`);
-  ok(genTicket.indexOf('g1_wx') !== -1 && genTicket.indexOf('g7_wx') !== -1 && genTicket.indexOf('g6_wx') !== -1,
-    '①②⑤⑦ 都在工单侧（按用户清单）');
+  ok(ticketFields.length === 22 && genTicket.length === 22, `工单侧 = 工单日报全部 ${genTicket.length} 个数值字段`);
+  ok(genTicket.indexOf('g1_wx') !== -1 && genTicket.indexOf('g7_wx') !== -1 && genTicket.indexOf('g6_wx') !== -1
+    && genTicket.indexOf('g8_dx') !== -1,
+    '①②⑤⑦ 都在工单侧（按用户清单），⑧初七的心跳回忆·抖小 也已进统计');
   // 两处的「异世界」是不同数据：工单侧 ⑦ = 各平台工单来访；海外侧 = 群维系来访（读海外日报自己的字段）
   ok(/key: 'sj_group', label: '异世界群维系', side: 'overseas'[\s\S]{0,80}?from: \['overseas\.sj_group'\]/.test(ovBlk),
     '海外侧的异世界群维系读「海外日报」的 sj_group 字段（群维系来访），不读工单日报的 ⑦');
@@ -314,7 +315,7 @@ ok(/data-tab="career"/.test(s) && /id="tab-career"/.test(s), '客服生涯标签
   const oGroupsBlk = (s.match(/const DAILY_OVERSEAS_GROUPS = \[[\s\S]*?\n\s*\];/) || [''])[0];
   const tN = (tGroupsBlk.match(/\{ id: '/g) || []).length;
   const oN = (oGroupsBlk.match(/\{ id: '/g) || []).length;
-  ok(tN === 10, `工单日报分 ${tN} 组（基础 / 1、行 / ①~⑦ / 待跟进，CP后台 并进 ② 乐缤纷）`);
+  ok(tN === 11, `工单日报分 ${tN} 组（基础 / 1、行 / ①~⑧ / 待跟进，CP后台 并进 ② 乐缤纷）`);
   ok(oN === 7 && /id: 'email', title: '📮 邮箱（来访）'/.test(oGroupsBlk),
   `海外日报分 ${oN} 组（基础 / 评价来访 / 邮箱 / SDk / 工单 / 监控 / 群维系）—— 邮箱三项自己一片`);
   const tFieldsBlk = (s.match(/const DAILY_TICKET_FIELDS = \[[\s\S]*?\n\s*\];/) || [''])[0];
@@ -664,14 +665,19 @@ ok(/text \+= `1、SSO工单\$\{d\.sso \|\| 0\}，53客服在线\$\{d\.kf53 \|\| 
   && /④梦幻消除战微信【\$\{d\.g5_wx \|\| 0\}】，抖音【\$\{d\.g5_dy \|\| 0\}】，支付宝后台【\$\{d\.g5_alipay \|\| 0\}】/.test(s)
   && /⑥异世界勇者微信【\$\{d\.g7_wx \|\| 0\}】，抖音【\$\{d\.g7_dy \|\| 0\}】/.test(s)
   && /⑦梦幻抖店在线【\$\{d\.dshop_online \|\| ''\}】，服务工单【\$\{d\.dshop_service \|\| ''\}】，售后工单【\$\{d\.dshop_after \|\| ''\}】/.test(s)
+  && /text \+= `      ⑧初七的心跳回忆抖小【\$\{d\.g8_dx \|\| 0\}】\\n`;/.test(s)
   && /text \+= `\\n\$\{date\.month\}\.\$\{date\.day\}待跟进：\$\{d\.pending \|\| ''\}\\n`;/.test(s)
   && !/dy在线【\$\{d\.g1_dyol/.test(s),
-  '工单日报正文 = 2026-11 新模板（1、SSO/53/支付宝 2、乐缤纷CP后台 3、①~⑦；⑦ = 梦幻抖店在线/服务工单/售后工单；末行「月.日待跟进：…」）');
-ok(/const circles = \['①', '②', '③', '④', '⑤', '⑥', '⑦'\];/.test(s)
-  && /const mm = f\.label\.match\(\/\^\(\[①②③④⑤⑥⑦\]\)\?\(\.\+\?\)·\(\.\+\)\$\/\);/.test(s)
+  '工单日报正文 = 2026-12 新模板（1、SSO/53/支付宝 2、乐缤纷CP后台 3、①~⑧；⑦ = 梦幻抖店在线/服务工单/售后工单；⑧ = 初七的心跳回忆抖小；末行「月.日待跟进：…」）');
+ok(/const circles = \['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'\];/.test(s)
+  && /const mm = f\.label\.match\(\/\^\(\[①②③④⑤⑥⑦⑧\]\)\?\(\.\+\?\)·\(\.\+\)\$\/\);/.test(s)
   && /m\['服务工单'\] = 'dshop_service';/.test(s) && /m\['售后工单'\] = 'dshop_after';/.test(s)
-  && /const mg = body\.match\(\/\^\(\[①②③④⑤⑥⑦\]\[\^【\]\*\?\)\(微信\|抖音\|dy在线\|手Q\|支付宝后台\)【\(\\d\*\)】\/\);/.test(s),
-  '旧日报文本仍能导入：①~⑦ 号码挪位后按「游戏名 + 平台」全圆号兼容，组行容忍空【】，⑦那一行两项不带游戏名也认');
+  && /const mg = body\.match\(\/\^\(\[①②③④⑤⑥⑦⑧\]\[\^【\]\*\?\)\(微信\|抖音\|dy在线\|手Q\|支付宝后台\|抖小\)【\(\\d\*\)】\/\);/.test(s),
+  '旧日报文本仍能导入：①~⑧ 号码挪位后按「游戏名 + 平台」全圆号兼容，组行容忍空【】，⑦那一行两项不带游戏名也认，⑧ 的「抖小」也认');
+ok(/key: 'g8_dx', label: '⑧初七的心跳回忆·抖小', type: 'number', group: 'g8'/.test(s)
+  && /id: 'g8', title: '⑧ 初七的心跳回忆', sub: '抖小'/.test(s)
+  && /g8_dx: 0/.test(s),
+  '工单日报新增 ⑧初七的心跳回忆·抖小（字段 + 分组 + 默认值）');
 // 重置模板不清姓名（用户需求）：只有当旧数据里真有 name 键时才把值带过去
 ok(/const keepName = \(prevTab && Object\.prototype\.hasOwnProperty\.call\(prevTab, 'name'\)\) \? prevTab\.name : undefined;/.test(s)
   && /if \(keepName !== undefined\) dailyData\[tab\]\.name = keepName;/.test(s)
@@ -687,8 +693,8 @@ ok(/const CAREER_TICKET_LABEL_TO_KEY = \(function \(\) \{[\s\S]{0,300}?for \(con
 ok(/function careerItemsFromDaily\(t, o, n\)/.test(s) && (s.match(/careerItemsFromDaily\(/g) || []).length >= 3
   && /const src = tab === 'ticket' \? tt : \(tab === 'online' \? nn : oo\);/.test(s),
   '折算逻辑抽成 careerItemsFromDaily（工单 / 海外 / 在线客服三栏），自动归档与日报文本导入共用同一套口径');
-ok(/①繁花微信【2】|\[\u2460\u2461\u2462\u2463\u2464\u2465\u2466\]/.test(s) && /支付宝后台/.test(s) && /dy在线/.test(s),
-  '日报解析覆盖 ①~⑦ 组行（含 手Q / 支付宝后台 这两个写法）');
+ok(/①繁花微信【2】|\[\u2460\u2461\u2462\u2463\u2464\u2465\u2466\u2467\]/.test(s) && /支付宝后台/.test(s) && /dy在线/.test(s) && /抖小/.test(s),
+  '日报解析覆盖 ①~⑧ 组行（含 手Q / 支付宝后台 / 抖小 这些写法）');
 ok(/CAREER_STATUS_PENDING = '总计为空\/待确认'/.test(s), '口径注明「总计为空/待确认」不计入完整记录天数');
 
 // ---- 3g. 下午茶投票（按天 · ⚠️ 走服务端，跟「只存本机」的那几份数据相反）----
