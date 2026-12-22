@@ -7135,20 +7135,33 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                     // 旧的一行式写法（`创建 完成 时间 普通订单 是 时间 10101 竹子 10`）也仍然认（表头就从状态行里拆）。
                                     const ORDER_STATUS_WORDS = ['完成', '删除', '创建', '过期'];
                                     const ORDER_TIME_RE = /\d{4}[-\/]\d{1,2}[-\/]\d{1,2}\s+\d{1,2}:\d{1,2}(?::\d{1,2})?/;
+                                    // 2026-12 后台订单日志格式：订单号一行 +「订单创建时间: …」+ 类型/插槽/棋子/难度分/奖励 +
+                                    // 「时间 - 完成」+ `#流水号` +「事件UUID: …」。下面两个正则用来认这些元数据行（别当奖励 / 别当状态行）
+                                    const ORDER_CREATED_LINE_RE = /^(?:订单)?(?:创建|完成|结束|开始)时间\s*[:：]/;
+                                    const ORDER_META_RE = /^(?:(?:订单)?(?:创建|完成|结束|开始)时间|事件UUID|订单ID|订单编号|插槽|难度分)\s*[:：\-–—]?\s*|^#\d+$/i;
                                     function orderTimeList(text) { return String(text || '').match(new RegExp(ORDER_TIME_RE.source, 'g')) || []; }
                                     function parseOrderLog(rawText) {
                                         const text = String(rawText || '').replace(/\r\n?/g, '\n');
                                         const lines = text.split('\n').map(function (l) { return l.trim(); }).filter(function (l) { return l.length; });
                                         if (!lines.length) { appendDebug('\n❌ 订单日志是空的'); return []; }
-                                        // ① 按「状态行」切块：状态行 = 含 完成/删除/创建/过期 且带时间（这样一次贴多条订单也能分开）
+                                        // ① 切块：
+                                        //   - 状态行（含 完成/删除/创建/过期 且带时间）结束一单；
+                                        //   - 「订单创建时间: …」那一行不是状态行（否则一上来就被切成空单）；
+                                        //   - 2026-12 新格式：纯数字订单号 + 下一行「订单创建时间: …」= 新订单起点；
+                                        //   - 状态行后面的 `#流水号` / `事件UUID: …` 是尾部噪声，不塞进下一单。
                                         const blocks = [];
                                         let cur = [];
-                                        lines.forEach(function (line) {
+                                        const flushBlock = function () { if (cur.length) { blocks.push(cur); cur = []; } };
+                                        for (let bi = 0; bi < lines.length; bi++) {
+                                            const line = lines[bi];
+                                            if (!cur.length && (/^#\d+$/.test(line) || /^事件UUID\s*[:：]/i.test(line))) continue;
+                                            const nextLine = bi + 1 < lines.length ? lines[bi + 1] : '';
+                                            if (/^\d{6,}$/.test(line) && ORDER_CREATED_LINE_RE.test(nextLine)) flushBlock();
                                             cur.push(line);
                                             const hasStatus = ORDER_STATUS_WORDS.some(function (w) { return line.indexOf(w) !== -1; });
-                                            if (hasStatus && ORDER_TIME_RE.test(line)) { blocks.push(cur); cur = []; }
-                                        });
-                                        if (cur.length) blocks.push(cur);
+                                            if (hasStatus && !ORDER_CREATED_LINE_RE.test(line) && ORDER_TIME_RE.test(line)) flushBlock();
+                                        }
+                                        flushBlock();
                                         const out = [];
                                         blocks.forEach(function (block) {
                                             const one = parseOneOrderBlock(block);
@@ -7160,6 +7173,7 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                     // 一条订单（一个块）→ 一句话术
                                     function parseOneOrderBlock(lines) {
                                         const isStatusLine = function (l) {
+                                            if (ORDER_CREATED_LINE_RE.test(l)) return false;   // 「订单创建时间: …」不是状态行
                                             return ORDER_TIME_RE.test(l) && ORDER_STATUS_WORDS.some(function (w) { return l.indexOf(w) !== -1; });
                                         };
                                         let statusLine = '';
@@ -7184,6 +7198,12 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                             const order = ['完成', '删除', '创建', '过期'];
                                             for (let w = 0; w < order.length; w++) {
                                                 if (sf.indexOf(order[w]) !== -1) { statusText = order[w]; break; }
+                                            }
+                                            // 2026-12 新格式：状态行是「2026-12-22 11:51:47 - 完成」（时间 - 状态，没有制表符）
+                                            if (!statusText) {
+                                                for (let w = 0; w < order.length; w++) {
+                                                    if (new RegExp('(^|[\\s\\-–—:：])' + order[w] + '($|[\\s\\-–—:：])').test(statusLine)) { statusText = order[w]; break; }
+                                                }
                                             }
                                             const times = orderTimeList(statusLine);
                                             if (times.length) { startTime = times[0]; finalTime = times[times.length - 1]; }
@@ -7221,9 +7241,10 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                         const pieces = [];
                                         const pushPiece = function (n) {
                                             const v = String(n == null ? '' : n).trim();
-                                            if (!v || !/[\u4e00-\u9fa5]/.test(v)) return;
-                                            if (/订单/.test(v)) return;
+                                            if (!v || !/[\u4e00-\u9fa5]/.test(v)) return false;
+                                            if (/订单/.test(v)) return false;
                                             if (pieces.indexOf(v) === -1) pieces.push(v);
+                                            return true;
                                         };
                                         const pieceNameOf = function (text) {
                                             const t = String(text || '').trim();
@@ -7271,8 +7292,28 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                             }
                                             rewardTimes[one] += 1;
                                         };
+                                        // 2026-12 新格式棋子：`稚子\t20610 - Lv.10 - 蝶恋花发冠`（NPC 与棋子同格）或单独一行 `20903 - Lv.3 - 玉叶子`
+                                        // 制表符可能被复制成空格，所以按「格内任意位置出现 `id - Lv.N - 名字`」认，NPC 名字不混进棋子。
+                                        const absorbPieceCell = function (text) {
+                                            const t = String(text == null ? '' : text).trim();
+                                            if (!t || ORDER_META_RE.test(t) || ORDER_TIME_RE.test(t)) return false;
+                                            if (ORDER_STATUS_WORDS.indexOf(t) !== -1) return false;
+                                            const re = /(?:^|\s)(\d{3,})\s*[-–—]\s*(?:Lv\.?\s*\d+\s*[-–—]\s*)?([^\t]+?)(?=\t|$)/gi;
+                                            let hit = false, m;
+                                            while ((m = re.exec(t)) !== null) {
+                                                const nm = String(m[2] || '').trim();
+                                                if (!nm || /订单/.test(nm)) continue;
+                                                if (pushPiece(nm)) hit = true;
+                                            }
+                                            return hit;
+                                        };
                                         const absorbRewardLine = function (line, loose) {
-                                            const segs = line.split('\t').map(function (t) { return t.trim(); }).filter(function (t) {
+                                            const rawCells = line.split('\t').map(function (t) { return t.trim(); }).filter(function (t) { return t.length; });
+                                            let pieceHit = false;
+                                            for (let ci = 0; ci < rawCells.length; ci++) { if (absorbPieceCell(rawCells[ci])) pieceHit = true; }
+                                            if (pieceHit) return;
+                                            if (ORDER_META_RE.test(line)) return;
+                                            const segs = rawCells.filter(function (t) {
                                                 return t.length && !/^\d+$/.test(t);
                                             });
                                             const payload = (segs.length ? segs.join(' ') : line).trim();
@@ -7394,7 +7435,7 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
 
                                         if (mode === 'order') {
                                             resetDebug('📦 订单日志解析...');
-                                            if (raw.includes('创建')) debugConsole.textContent += '\n⚠️ 检测到"创建"订单，可能无法提取完整奖励';
+                                            if (/创建/.test(raw) && !/(完成|删除|过期)/.test(raw)) debugConsole.textContent += '\n⚠️ 检测到"创建"订单，可能无法提取完整奖励';
                                             const s = parseOrderLog(raw).map(sentence => applyAllConversionsKeepTime(sentence));
                                             globalResultArea.value = s.join('\n\n');
                                             globalResultCount.textContent = `${s.length} 条`;
