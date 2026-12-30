@@ -6416,7 +6416,9 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                     // 统一的状态归一化：默认值 / localStorage / 服务器 三条入口共用
                                     function applyState(bundle) {
                                         const b = bundle || {};
-                                        dailyData = asObject(b.dailyData) || cloneDefault(DAILY_DEFAULT_DATA);
+                                        // 每日日报只认本机：不管 bundle 里有没有 dailyData 都不用，永远从这台设备的 localStorage 读
+                                        // （跟客服生涯一个规矩：换设备 / 换浏览器各填各的，不互相串）
+                                        dailyData = asObject(dailyLoadLocal()) || cloneDefault(DAILY_DEFAULT_DATA);
                                         sourceRules = (Array.isArray(b.sourceRules) ? b.sourceRules : DEFAULT_SOURCE_RULES).map(r =>
                                             (!r || typeof r !== 'object') ? { pattern: '', replacement: '', type: 'source' } : { type: 'source', ...r });
                                         ignoreKeywords = (Array.isArray(b.ignoreKeywords) ? b.ignoreKeywords : DEFAULT_IGNORE_KEYWORDS).filter(k => k != null);
@@ -6444,7 +6446,31 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                         backfillDefaultPhrases();
                                     }
 
-                                    const debouncedSaveDaily = debounce(() => saveData('dailyData', dailyData), 500);
+                                    // ⚠️ 每日日报的数据**只存本机**（浏览器 localStorage['dailyData']），**不走服务端**。
+                                    //    原因：每个客服在自己设备上填自己的日报，以前走 /api/data/dailyData 落 data.json 全组共用一份，
+                                    //    换个浏览器 / 新设备时本机没有缓存 → loadData 会去服务端兜底，于是看到别人写好的日报。
+                                    //    所以这里刻意不用 loadData/saveData —— 那两个都会读写 /api/data。
+                                    const DAILY_KEY = 'dailyData';
+                                    function dailyLoadLocal() {
+                                        try {
+                                            const raw = localStorage.getItem(DAILY_KEY);
+                                            return raw === null ? null : JSON.parse(raw);
+                                        } catch (e) {
+                                            console.warn('读取本机每日日报数据失败（按空处理）', e);
+                                            return null;
+                                        }
+                                    }
+                                    function dailySaveLocal() {
+                                        try {
+                                            localStorage.setItem(DAILY_KEY, JSON.stringify(dailyData));
+                                            return true;
+                                        } catch (e) {
+                                            console.warn('写入本机每日日报数据失败（localStorage 不可用或已满）', e);
+                                            return false;
+                                        }
+                                    }
+
+                                    const debouncedSaveDaily = debounce(() => dailySaveLocal(), 500);
                                     const safeCopy = (text) => {
                                         if (!navigator.clipboard || !text) return;
                                         navigator.clipboard.writeText(text).catch(() => { });
@@ -11015,7 +11041,7 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                             btn.addEventListener('click', () => {
                                                 const idx = parseInt(btn.dataset.idx);
                                                 dailyData[customKey].splice(idx, 1);
-                                                saveData('dailyData', dailyData);
+                                                dailySaveLocal();
                                                 renderDailyForm(tab);
                                             });
                                         });
@@ -11024,7 +11050,7 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                         if (addBtn) {
                                             addBtn.addEventListener('click', () => {
                                                 dailyData[customKey].push({ label: '', value: '' });
-                                                saveData('dailyData', dailyData);
+                                                dailySaveLocal();
                                                 renderDailyForm(tab);
                                             });
                                         }
@@ -11159,7 +11185,7 @@ pre.thl-detail { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2
                                     function switchDailyTab(tab) {
                                         if (!DAILY_TABS[tab]) tab = 'ticket';
                                         dailyData.currentTab = tab;
-                                        saveData('dailyData', dailyData);
+                                        dailySaveLocal();
                                         DAILY_TAB_KEYS.forEach(k => {
                                             const def = DAILY_TABS[k];
                                             const btn = document.getElementById(def.btnId);
@@ -18372,7 +18398,7 @@ function coloringInit() {
                                             dailyData[tab] = Object.assign({}, DAILY_DEFAULT_DATA[tab]);
                                             dailyData[def.customKey] = [];
                                             if (keepName !== undefined) dailyData[tab].name = keepName;
-                                            saveData('dailyData', dailyData);
+                                            dailySaveLocal();
                                             renderDailyForm(tab);
                                             const area = document.getElementById('dailyResultArea');
                                             if (area) area.value = '';
@@ -18488,7 +18514,7 @@ function coloringInit() {
                                                 dailyData.ticket.shift = code;
                                                 dailyData.overseas.shift = code;
                                                 dailyData.online.shift = code;
-                                                saveData('dailyData', dailyData);
+                                                dailySaveLocal();
                                                 DAILY_TAB_KEYS.forEach(k => renderDailyForm(k));
                                                 if (hint) hint.textContent = '今天（' + d + '）的班次 ' + code + ' 已同步到日报三栏';
                                             });
@@ -18524,7 +18550,7 @@ function coloringInit() {
                                                     dailyData.ticket.shift = tcode;
                                                     dailyData.overseas.shift = tcode;
                                                     dailyData.online.shift = tcode;
-                                                    saveData('dailyData', dailyData);
+                                                    dailySaveLocal();
                                                     DAILY_TAB_KEYS.forEach(k => renderDailyForm(k));
                                                 }
                                                 if (updated) {
@@ -19159,8 +19185,7 @@ function coloringInit() {
                                     if (!TEA_VOTE_ONLY) (async function bootstrapData() {
                                         let raw = null;
                                         try {
-                                            const [vDaily, vRules, vIgnore, vItem, vSource, vActivity, vOpen, vClose, vPresets] = await Promise.all([
-                                                loadData('dailyData', null),
+                                            const [vRules, vIgnore, vItem, vSource, vActivity, vOpen, vClose, vPresets] = await Promise.all([
                                                 loadData('sourceRules', null),
                                                 loadData('ignoreKeywords', null),
                                                 loadData('itemNameMap', null),
@@ -19171,10 +19196,10 @@ function coloringInit() {
                                                 loadData('replyPresets', null)
                                             ]);
                                             raw = {
-                                                dailyData: vDaily, sourceRules: vRules, ignoreKeywords: vIgnore,
+                                                sourceRules: vRules, ignoreKeywords: vIgnore,
                                                 itemNameMap: vItem, sourceIdMap: vSource, activityTypeMap: vActivity,
                                                 replyOpenings: vOpen, replyClosings: vClose, replyPresets: vPresets
-                                                // 注意：客服生涯**不在这里**——它只读本机 localStorage，见 careerLoadLocal()
+                                                // 注意：每日日报 / 客服生涯**不在这里**——它们只读本机 localStorage，见 dailyLoadLocal() / careerLoadLocal()
                                             };
                                         } catch (e) {
                                             console.warn('加载持久化数据失败，继续使用默认值', e);

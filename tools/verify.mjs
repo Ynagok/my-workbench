@@ -370,6 +370,18 @@ ok(/careerData = normalizeCareer\(careerLoadLocal\(\)\)/.test(s)
   'applyState / 启动加载都不从服务端取 careerData（永远读本机）');
 ok((s.match(/careerSaveLocal\(\);/g) || []).length >= 3,
   '归档 / 补录 / 删除 / 导入 都写本机（≥3 处调用）');
+// 每日日报只存本机：helper 在，且不再出现 loadData/saveData(dailyData…)（那两个会读写 /api/data）
+ok(/const DAILY_KEY = 'dailyData';/.test(s) && /function dailyLoadLocal\(\)/.test(s) && /function dailySaveLocal\(\)/.test(s)
+  && !/loadData\('dailyData'/.test(s) && !/saveData\('dailyData'/.test(s)
+  && !/loadData\(DAILY_KEY/.test(s) && !/saveData\(DAILY_KEY/.test(s)
+  && /const debouncedSaveDaily = debounce\(\(\) => dailySaveLocal\(\), 500\);/.test(s),
+  '每日日报只读写本机 localStorage（不走服务端，换设备 / 换浏览器看不到别人的日报）');
+ok(/dailyData = asObject\(dailyLoadLocal\(\)\) \|\| cloneDefault\(DAILY_DEFAULT_DATA\)/.test(s)
+  && !/dailyData = asObject\(b\.dailyData\)/.test(s)
+  && !/dailyData: vDaily/.test(s),
+  'applyState / 启动加载都不从服务端取 dailyData（永远读本机）');
+ok((s.match(/dailySaveLocal\(\);/g) || []).length >= 6,
+  '重置 / 切栏 / 自定义项增删 / 同步到日报 都写本机（≥6 处调用）');
 ok(/function careerImportJsonFile\(/.test(s) && /function careerClearLocal\(/.test(s)
   && /careerImportJsonBtn/.test(s) && /careerClearLocalBtn/.test(s) && /careerImportJsonInput/.test(s),
   '客服生涯：导入 JSON（按日期合并）+ 清空本机数据 已注入');
@@ -559,10 +571,10 @@ ok(/function ovbizSaveCache\(\)/.test(s) && !/ovbizPushServer/.test(s) && !/save
   '海外业务：只存本机 —— 已彻底去掉服务端同步（没有 saveData / GET / 并集合并那一套）');
 {
   const srvSrc = fs.existsSync('server.js') ? fs.readFileSync('server.js', 'utf8') : '';
-  ok(/const LOCAL_ONLY_KEYS = new Set\(\['overseasBizData'\]\)/.test(srvSrc)
+  ok(/const LOCAL_ONLY_KEYS = new Set\(\['overseasBizData', 'dailyData'\]\)/.test(srvSrc)
     && /function denyLocalOnlyKey\(key, res\)/.test(srvSrc)
     && (srvSrc.match(/if \(denyLocalOnlyKey\(key, res\)\) return;/g) || []).length === 2,
-    '海外业务：服务端也拒绝 overseasBizData 的读写（旧缓存页面不能再走 /api/data 同步）');
+    '海外业务 / 每日日报：服务端也拒绝 local-only key 的读写（旧缓存页面不能再走 /api/data 同步）');
 }
 ok(/function ovbizEnsureLoaded\(\)/.test(s) && /ovbizEnsureLoaded\(\);/.test(s) && /let ovbizLoaded = false;/.test(s),
   '海外业务：本机数据懒加载（避开 applyState 早于 const 初始化的 TDZ 坑）');

@@ -2,7 +2,7 @@
 
 单文件前端（`public/index.html`）+ 极简同步后端（`server.js` / express）。
 数据走 `/api/data/<key>`（GET 读、POST 写，key 有白名单校验），落盘到 `data.json`；前端 **localStorage 优先、服务端兜底**。
-⚠️ **例外：「客服生涯」的 `careerData` 和「海外业务统计」的 `overseasBizData` 都只存本机浏览器，完全不碰服务端**（不同人、不同设备的数据不互相串），见下「客服生涯」「海外业务统计」两节。
+⚠️ **例外：「每日日报」的 `dailyData`、「客服生涯」的 `careerData` 和「海外业务统计」的 `overseasBizData` 都只存本机浏览器，完全不碰服务端**（不同人、不同设备的数据不互相串），见下「每日日报」「客服生涯」「海外业务统计」三节。
 ⚠️ **反过来「下午茶投票」必须走服务端**（`teaShops` / `teaPoll_YYYYMMDD` + `/api/vote/:key`）—— 它要的就是「不同设备投的票统计在一起」，见下「下午茶投票」一节。
 
 > 给 AI 助手：接手本仓库前先读这个文件，末尾「已定语义 / 待确认」**不要擅自改**。
@@ -39,7 +39,7 @@ npm start          # http://localhost:3000（静态托管 public/ + /api/data �
 npm run verify     # 改完代码、push 前的完整自检
 ```
 
-线上部署：**https://work-bad.onrender.com/**（Render，push 后自动部署；托管同一份 `public/`）。日报模板、映射表、短语、**下午茶投票**走 `/api/data` ↔ `data.json`，注意 Render 的磁盘是**临时的**，重启/重新部署会丢 `data.json`；**「客服生涯」和「海外业务统计」不走服务端**（只在本机 localStorage，见下两节），所以换设备/换浏览器看不到别人的统计，也丢不了别人的（要搬数据就用页面上的 JSON / CSV 导出导入）；**下午茶投票反过来走服务端**（跨设备统计，见「下午茶投票」一节）。
+线上部署：**https://work-bad.onrender.com/**（Render，push 后自动部署；托管同一份 `public/`）。映射表、短语、**下午茶投票**走 `/api/data` ↔ `data.json`，注意 Render 的磁盘是**临时的**，重启/重新部署会丢 `data.json`；**「每日日报」「客服生涯」和「海外业务统计」不走服务端**（只在本机 localStorage，见下三节），所以换设备/换浏览器看不到别人的日报/统计，也丢不了别人的（要搬数据就用页面上的 JSON / CSV 导出导入）；**下午茶投票反过来走服务端**（跨设备统计，见「下午茶投票」一节）。
 （油猴脚本「反馈提取助手」已按用户要求删除，安装链接不再提供。）
 
 ⚠️ 不要用双击 `public/index.html` 的方式打开：`file://` 下 `/api/data` 请求会失败，数据只留在本机浏览器，换设备不共享。
@@ -48,19 +48,19 @@ npm run verify     # 改完代码、push 前的完整自检
 
 | 命令 | 内容 |
 |---|---|
-| `npm run verify` | 静态结构校验 + `node --check` 语法 + jsdom 集成冒烟 749 项 + 「接口挂起时界面仍可用」+ 服务端冒烟 45 项 |
+| `npm run verify` | 静态结构校验 + `node --check` 语法 + jsdom 集成冒烟 754 项 + 「接口挂起时界面仍可用」+ 服务端冒烟 48 项 |
 | `npm run verify:static` | 只要静态校验 + 语法检查（最快） |
 | `npm run report` | 打印一份真实生成的日报，肉眼确认排版（含 ⑥伙伴弹途 / ⑦异世界勇者） |
 | `npm run build:data` | 从 GM 玩家页快照提取 4 张权威映射表 + 与硬编码常量的**差异报告**（见下「游戏数据管线」） |
 | `npm run extract:maps` | 把玩家页快照抽成 `tools/out/page-*.json` **精简映射表**（只有 id→名称，不带玩家信息），见下「游戏数据管线」 |
 | `npm run audit:maps` | 用 `tools/out/page-*.json` 对账 4 张硬编码常量表，出 `tools/out/map-audit.md`（缺 / 多 / 名称不一致） |
-| `npm run smoke:server` | 单独跑服务端冒烟（真起进程 + 真发 HTTP，45 项，含 SOP 口令 7 项） |
+| `npm run smoke:server` | 单独跑服务端冒烟（真起进程 + 真发 HTTP，48 项，含 SOP 口令 7 项） |
 | `npm run coloring:manifest` | 把 `public/coloring/` 里的图扫成 `manifest.json`（页面「📚 内置图库」读它）；丢图进去跑一下就行 |
 | `npm run coloring:fetch` | 从 Wikimedia Commons 抓 PD/CC0/CC BY 的 SVG 线稿（带像素筛选）；**能用但可用率低**，见「🎨 涂色游戏」一节 |
 | `npm run smoke:pmc` | **生管物料订单工作台**（`public/pmc.html`）自检，123 项（含加工周期工作日推算 + 在途锁定/调整建议 + 真实 8.5MB xlsx 端到端导入）；**不在 verify 里**，见下「生管物料订单工作台」一节 |
 | `npm test` | = `npm run verify` |
 
-`npm run verify` 失败就不要提交。它一共 5 段：静态结构 → 语法 → jsdom 集成冒烟 **749 项** → 接口挂起时界面仍可用 → 服务端冒烟 **45 项**。
+`npm run verify` 失败就不要提交。它一共 5 段：静态结构 → 语法 → jsdom 集成冒烟 **754 项** → 接口挂起时界面仍可用 → 服务端冒烟 **48 项**。
 
 - jsdom 未安装时前端冒烟会自动回落到本机 DSH 自带的那份。
 - `tools/smoke-server.cjs` 用 `PORT` + `DATA_FILE` 环境变量把服务端指到随机端口和 `tools/out/` 里的临时文件，**不会碰真实 `data.json`**；子进程 stdio 必须用 `ignore`/`inherit`（沙箱禁管道，`pipe` 会 EPERM）。
@@ -228,7 +228,7 @@ npm run verify     # 改完代码、push 前的完整自检
   - **删掉的东西**：`careerParseShiftText` / `careerApplyShift` / `careerShiftParseApply` / `careerOcrNormalize` / `careerShiftCode` / `careerShiftDefs*` / `careerShiftDefText` / `careerShiftStats` / `careerRenderShiftLegend` / `careerOcrSay` / `careerOcrReadFile` / `careerOcrImage` / `CAREER_OCR_MAX`；`server.js` 的 `/api/ocr`、`OCR_PS1`、`findTesseract`、`ocrImage`、`require('os')`、`require('child_process')` 一起没了，`express.json` **收回 `2mb`**；`tools/ocr-win.ps1` 已删。⚠️ **别再捡回来**（`verify.mjs` 3b-4 有反向断言：这些名字 / `id="careerShiftInput"` / `shift-import` / 「识别排班」都不该再出现）。
   - **剩下的口径**：班次只存本机 `localStorage['careerShiftDays']`（`{ 'YYYY-MM-DD': 'H' }`，休息 = `'O'`），**不进 `/api/data`**；读写入口是 `careerShiftLoad` / `careerShiftSave` / `careerShiftOfDate(date)` / `careerShiftCount(ym)`；合法班次代码 `CAREER_SHIFT_CODES`（A / A1–A4 / B / D / F / H / W / O）。
   - **日历格**：`.career-rest-day` 多挂 `data-shift` 与 `.has-shift`，`<i>` 里显示班次代码（休息仍显示「休」；`.has-shift i` 让平时藏着的那个小片显形）；提示写「休息 N 天 · 排班 M 天」。
-  - **📋 同步到日报（2026-10 用户：「日历同步到日报的功能还是要的」）**：排班卡工具条的 `#careerShiftTodayBtn`（「同步到日报」，在「周末全休」前面）把**今天**的班次写进 `dailyData.ticket.shift` / `.overseas.shift` / `.online.shift`，`saveData` 后 `DAILY_TAB_KEYS.forEach(k => renderDailyForm(k))` 重画三栏；今天没排班时只在 `#careerRestHint` 里提示「先在「点日期：改班次」模式下点今天挑一个班次」，不瞎写。⚠️ 海外栏本来就没有「班次」输入框，写 `.overseas.shift` 是给生涯归档（`careerFoldDaily`）用的。
+  - **📋 同步到日报（2026-10 用户：「日历同步到日报的功能还是要的」）**：排班卡工具条的 `#careerShiftTodayBtn`（「同步到日报」，在「周末全休」前面）把**今天**的班次写进 `dailyData.ticket.shift` / `.overseas.shift` / `.online.shift`，`dailySaveLocal()` 后 `DAILY_TAB_KEYS.forEach(k => renderDailyForm(k))` 重画三栏；今天没排班时只在 `#careerRestHint` 里提示「先在「点日期：改班次」模式下点今天挑一个班次」，不瞎写。⚠️ 海外栏本来就没有「班次」输入框，写 `.overseas.shift` 是给生涯归档（`careerFoldDaily`）用的。
   - **自动匹配班次**：① 日报表单的「班次」下拉在空值时按**当天排班**带出（`val = (f.key === 'shift' ? careerShiftOfDate(careerToday()) : '') || f.default || …`）；② 在线客服日报抬头写 `（H班）` 时也读当天排班；③ 归档进生涯时 `careerFoldDaily()` 在日报没填班次时用当天排班补 `rec.shift`。
   - **✏️ 日历上手改班次（2026-10 用户：「日历的班次也要可以手动修改」）**：排班卡工具条多了 `.rest-mode` 两个切换按钮 `#careerRestModeRest`（点日期：标休息，**默认**）/ `#careerRestModeShift`（点日期：改班次），模式存本机 `localStorage['careerRestMode']`（`careerRestModeSet` / `careerRestModePaint`）。改班次模式下点某天 → 弹出 `#careerShiftEditBox` 面板：抬头 `#careerShiftEditDate` = 那天、`#careerShiftEditCodes` 里 `CAREER_SHIFT_CODES` 每个班次一个按钮（`O` 标「休息」）+ 一个「不排班」，当前班次是 `.is-on` 选中态。挑完 → `careerShiftEditPick(code)` 写 `careerShiftDays[date]`（空 = 删掉这天），**挑 `O` 会顺带进 `careerRestDays`**，然后重画日历 / 生涯并刷新面板；`#careerShiftEditClear` 清空这天、`#careerShiftEditClose` 收起，操作结果写在排班卡的 `#careerRestHint` 上。⚠️ **默认模式必须是标休息**（`smoke` 8m/8p 都是按「点日期 = 切休息」写的）；`.rest-mode-btn` 样式在圆润层里，按钮用 `!important` 盖掉全局按钮样式。
   - **测试**：`tools/smoke.cjs` 第 **8v** 节 **7 条**（识别那块整个不在了 / 排班卡上没有「识别排班 · 截图识别」字样 / 「同步到日报」按钮还在 / 手排的班次换月再回来还在 / 全程 0 请求，只写本机 / 「同步到日报」把今天 H 班写进日报「班次」/ 同步后给一句提示）；第 **8x** 节 **14 条**（6 个工具条按钮都是内联 `svg.ic` 且没有 emoji / 两种点日期模式与默认值 / 点日期弹 12 个班次面板 / 挑 H 写进本机且格子显示 / 挑 O 顺带标休息 / 清空这天 / `#careerRestHint` 提示 / 「⋯ 更多」浮层开合与自动收起）；`tools/verify.mjs` 3b-4 有静态断言（含反向断言）。
@@ -238,6 +238,8 @@ npm run verify     # 改完代码、push 前的完整自检
 ## 每日日报（`data-tab="daily"` · 表单分组）
 
 **三栏**：📋 工单日报（25 项：姓名/班次 + 正文三行 + ⑧初七的心跳回忆·抖小，表单与正文一一对应）/ 🌐 海外日报（19 个数值字段 + 姓名 = 20 个输入）/ 💬 在线客服日报（10 字段，2026-10 新增）。三栏的字段 / 分组 / 自定义项 / 渲染都挂在同一张 `DAILY_TABS` 表上（`{ formId, btnId, fields, groups, customKey, label }`），**加第四栏只要改这张表 + 一个 form div**。
+
+- ⚠️⚠️ **每日日报的数据（`dailyData`）只存本机浏览器，不走服务端**（2026-12 用户报「A 设备换个浏览器就看到 B 设备写好的日报」后改的）：启动时 `applyState()` 写死 `dailyData = asObject(dailyLoadLocal()) || cloneDefault(DAILY_DEFAULT_DATA)`（**不看服务端 bundle**），启动的 `Promise.all` 里**不再有** `loadData('dailyData')`；`debouncedSaveDaily` / 重置 / 切栏 / 自定义项增删 / 同步到日报都调 `dailySaveLocal()`（**6 处**直接调用），`verify.mjs` 有静态断言锁着「`index.html` 里不再出现 `loadData`/`saveData('dailyData')`」。服务端 `server.js` 的 `LOCAL_ONLY_KEYS` 加上了 `'dailyData'`，`/api/data/dailyData` 的 GET/POST 一律 **410**（错误文案在 `LOCAL_ONLY_LABELS`）。旧浏览器 `localStorage['dailyData']` 里原来同步下来的那份会当成本机数据保留（不自动清）；`data.json` 里历史 `dailyData` 键已经没人读。`smoke.cjs` 第 7 节（自定义项只写本机、不发请求）+ 第 **8z-4** 节（服务端摆一份别台设备的 `dailyData`，新浏览器打开表单仍是空的、不请求 dailyData、本地填写只落 localStorage 不覆盖服务端）。
 
 - **在线客服日报（用户给的模板）**：`DAILY_ONLINE_FIELDS` = 客服 / 班次 / **53会话量** / **支付宝在线** / **邀评数** / **评价数** / **好评数** / **差评数** / 特殊问题 / 差评分析；分组 `DAILY_ONLINE_GROUPS` = 基础信息 / 💬 会话量 / ⭐ 邀评与评价 / 📝 问题与差评。
   - ⚠️ 它的「支付宝在线」与工单日报的「支付宝在线」**同名但两个字段**（`online.alipay_session` vs `ticket.alipay`，前者是会话量、后者是在线量），统计时各算各的，别合并。
@@ -446,7 +448,7 @@ npm run verify     # 改完代码、push 前的完整自检
 - **数据模型**：`overseasBizData`（**只存本机 localStorage，键同名**）`= { rows: { '日期|人员': {date,name,shift,items,total,note,at} }, updatedAt, clearedAt }` —— **一行 = 某天某人**。
   - ⚠️⚠️ **这份数据只存在这台设备的浏览器里**（用户明确要求，2026-10 改的）：**不碰 `/api/data`、不碰服务端**，规矩跟 `careerData` 一样。原来走 `/api/data/overseasBizData` 三个人共用一份，**那一整套（`ovbizPushServer` / `ovbizSyncFromServer` / `ovbizManualSync` / `ovbizMergeData` / `ovbizRowSig` / `clearedAt` 挡旧行 / 「🔄 同步服务端」按钮）已整段删掉，别再捡回来** —— `verify.mjs` 3d 有断言锁死「代码里不出现这些名字」。换设备用「📊 导出CSV」再粘回来。
   - 服务端 `data.json` 里可能还留着历史的 `overseasBizData` 键，**已经没人读它**。
-  - **2026-12 追加兜底**：`server.js` 的 `/api/data/overseasBizData` 现在一律 **410**（`LOCAL_ONLY_KEYS` / `denyLocalOnlyKey`），旧缓存页面想再读/写也同步不了；其它 key 行为不变。`smoke-server.cjs` 加 3 条（GET/POST 410 + 没落盘），服务端冒烟 **42 → 45**；`verify.mjs` 3d 加静态断言锁着。
+  - **2026-12 追加兜底**：`server.js` 的 `/api/data/overseasBizData` 现在一律 **410**（`LOCAL_ONLY_KEYS` / `denyLocalOnlyKey`），旧缓存页面想再读/写也同步不了；**2026-12 又把每日日报 `dailyData` 加进了同一个 `LOCAL_ONLY_KEYS`**（见「每日日报」一节；服务端冒烟再加 3 条 → **48**）。其它 key 行为不变。`smoke-server.cjs` 加 3 条（GET/POST 410 + 没落盘），服务端冒烟 **42 → 45**（`dailyData` 之后 → 48）；`verify.mjs` 3d 加静态断言锁着。
 - **10 个统计项** `OVBIZ_ITEMS`（周报的列，**已按用户要求删掉「邮件+SDK（猫旅馆物语）」**）：异世界群维系 / （繁花+乐缤纷+梦幻）群维系 / 海外SSO工单量（全产品）/ 海外CP后台工单（全产品）/ 海外邮件（全产品）/ 海外FB（全产品）/ 商店回复 / SSO国内工单 / 监控禁言 / 监控封号。**独立于客服生涯的项表**（自己一套 key，两边互不影响）。
   - ⚠️ 「邮件+SDK（猫旅馆物语）」在**客服生涯**里还有一个同名项，那是 `CAREER_HIDDEN_ITEMS` 里**只存档、不计入统计**的列（登记表口径），跟这里的删除无关，**别一起删**。
   - ⚠️ 这里的「海外FB（全产品）」是**周报表里那一列**（一个数）；**日报侧（海外日报 → 客服生涯）2026-10 起已把 FB 拆成 `FB·梦幻` / `FB·月光` 两个字段、两项统计各自独立**，两个 tab 数据源不同，别互相套用。
@@ -861,7 +863,7 @@ package.json               scripts: start / verify / verify:static / smoke:serve
     - 换设备的办法：工具栏上的 **`📤 导入JSON`**（吃 `💾 导出JSON` 导出的文件，按日期合并、同一天以文件为准，提示写在 `careerArchiveHint`）＋ **`🧹 清空本机数据`**（只清这台设备的 localStorage，不碰服务端/别的设备）。
     - ⚠️ **「别的设备已经有我的数据了」怎么办**：旧版 `loadData` 在拉服务端数据时会顺手把值**缓存进那台设备的 localStorage**，所以那些设备本地也有一份副本 —— 改完之后它们读本机，**不会自动消失**。要么让那台设备点一次 `🧹 清空本机数据`，要么在它的控制台跑 `localStorage.removeItem('careerData')` 再刷新。反过来，自己这台设备的数据一直在本机、不受影响。
     - 服务端 `data.json` 里可能还留着历史 `careerData` 键，但**已经没人读它**。
-    - 其它数据（`dailyData`/映射表/短语…）仍是「localStorage 优先 + 服务端兜底」，**没动**。
+    - 其它数据（映射表/短语/quickLinks…）仍是「localStorage 优先 + 服务端兜底」；**每日日报 `dailyData` 2026-12 也改成只存本机了**（用户报「A 设备换浏览器看到 B 设备的日报」，见「每日日报」一节）。
   - **测试**：`tools/smoke.cjs` 有 **8c**（自动归档折算、两侧拆分、工单日报全部字段进工单侧、海外日报 4 个新字段参与统计、两处异世界互不干扰、别名、登记表导入、补录、删除、导出、**只落本机不碰服务端**、`careerSheetHint` 文案只提统计口径（不许出现「登记表」）、`#careerSplitBar` 恰好两段 + 图例两侧的数、**「对外报表口径」整块已从页面移除**（`#careerItemTable` 为 null 且全文无该字样）、**SDk 三项明细各自留存 + 日报正文合并成 `SDk工单：12例`**、**工单侧只剩 2 个分组标题（CP后台+群维系已并进「工单/后台」）**、**海外侧 SDk 明细组 3 行 `tr.career-sub-row`**、**身份筛选 7 条**（海外 → 累计 51 / 工单卡隐藏 / 占比条隐藏 / 汇总行只讲海外 / localStorage 记住身份；工单 → 17 + 海外卡隐藏；全部 → 回到 68）、**指标详情 5 条**（范围下拉、全部按日总量 68、单项 `ov_sso` 按月 12、SDk 明细 `sdk_mh` = 5、按月表格）、**折叠面板 4 条**（默认收起 / 点标题展开 / 补录表单里有 t_sso、ov_sso、sdk_mh））→ **8d**（真去点「生成日报」拿到两段日报正文 → 删掉当天 → 粘回去导入，断言还原的数字/姓名/班次与归档一致、且「只粘工单那段时海外侧不被清空」）→ **8e**（重置模板保姓名）→ **8f**（10 条：`📤 导入JSON` 吃导出的文件 → 新日期进账 / 同一天以文件为准 / 提示写在 `careerArchiveHint`；`🧹 清空本机数据` → 记录归零 / localStorage 键删掉 / 有提示 / **一次都没碰服务端** / 空状态文案）四节，共 **165 项**（多出来的 9 条是周维度 / 来源结构 / 异常日 / 峰值标注）；`tools/verify.mjs` 有整块客服生涯断言（工单侧由 DAILY_TICKET_FIELDS 生成且不排除字段 + 29 项 + 海外侧 10 项覆盖海外日报全部 13 个数值字段（含 SDk 三项）+ 海外侧不读 `ticket.g7_*` + 14 列列名对得上（含别名）+ 只存档 4 项 + 日报标签映射/解析函数 + **只读本机 localStorage** 共 4 条 + 导入JSON/清空本机两个按钮 + **SDk 拆三项/合并总量/明细不计入合计** + **身份筛选 / 指标详情 / 折叠面板 / 工单分组合并**）。
   - **✅ 真实数据对账**：把上传的登记表 81 行（80 天）原样喂进粘贴导入，与表格自己的「月度汇总」「个人指标看板」逐项比对，**38/38 全对，且所有指标都跟原表一致**——79 完整记录天；**工单侧 22 + 海外侧 5,601 = 累计 5,623（= 原表累计工作量）**；海外侧含「异世界群维系 7」（登记表那列）+「（梦幻/繁花/乐缤纷）群维系 142」（别名那列）；**日均 71.2、最高单日 191 @ 2026-08-05、月度 1,312 / 1,614 / 1,572 / 1,125** 全部与原表看板一致；14 列逐项累计吻合；只存档 4 列都是 0。回放脚本是一次性的（`tools/out/`，未入库）。
 - 本轮：**「重置模板」不再重置姓名**（用户需求）。`resetDailyBtn` 先把当前栏的 `name` 记下来，重建默认对象后再写回（原本空着就保持空着）；其余字段照旧回默认、自定义附加项照旧清空。确认文案由「含姓名」改成「姓名保留」。冒烟加 **8e** 节 5 条（工单栏保留 / 工单栏其余回默认 / 海外栏保留 / 海外栏其余回默认 / 重置海外栏不动工单栏），`tools/verify.mjs` 加 1 条静态断言；冒烟 116 → **121**。

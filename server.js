@@ -43,15 +43,19 @@ function writeData(data) {
 }
 
 // ==================== 只存本机的 key（服务端拒绝同步） ====================
-// 海外业务统计只存在浏览器 localStorage（overseasBizData），页面本来就不走 /api/data。
-// 这里再兜一层：万一还开着旧的缓存页面来读/写这个 key，直接拒绝，避免又变回多设备共用一份。
-const LOCAL_ONLY_KEYS = new Set(['overseasBizData']);
+// 海外业务统计（overseasBizData）和每日日报（dailyData）只存在浏览器 localStorage，页面本来就不走 /api/data。
+// 这里再兜一层：万一还开着旧的缓存页面来读/写这些 key，直接拒绝，避免又变回多设备共用一份。
+const LOCAL_ONLY_KEYS = new Set(['overseasBizData', 'dailyData']);
+const LOCAL_ONLY_LABELS = {
+  overseasBizData: '海外业务统计只存本机浏览器，不走服务端同步',
+  dailyData: '每日日报只存本机浏览器，不走服务端同步'
+};
 function isLocalOnlyKey(key) {
   return LOCAL_ONLY_KEYS.has(key);
 }
 function denyLocalOnlyKey(key, res) {
   if (isLocalOnlyKey(key)) {
-    res.status(410).json({ error: '海外业务统计只存本机浏览器，不走服务端同步' });
+    res.status(410).json({ error: LOCAL_ONLY_LABELS[key] || '该数据只存本机浏览器，不走服务端同步' });
     return true;
   }
   return false;

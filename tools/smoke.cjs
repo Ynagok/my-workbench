@@ -723,7 +723,7 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
   $('mappingTypeSelect').value = 'item';
   $('closeMappingModal').click();
 
-  console.log('--- 7. 日报自定义项：输入应防抖（5 次输入只发 1 次 POST） ---');
+  console.log('--- 7. 日报自定义项：输入只写本机（防抖后落 localStorage，不发请求） ---');
   $('dailyTabTicket').click();
   $('ticketAddCustomBtn').click();
   await sleep(80);
@@ -736,8 +736,15 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
       fire(customValue, 'input');
     }
     await sleep(650);
-    const dailyPosts = posts.filter(p => p.url.includes('dailyData') && p.method !== 'GET');
-    check(dailyPosts.length === 1, '5 次输入只产生 1 次 POST（防抖生效）', dailyPosts.length);
+    const dailyPosts = posts.filter(p => p.url.includes('dailyData'));
+    check(dailyPosts.length === 0, '5 次输入只写本机（不发任何 dailyData 请求，防抖生效）', dailyPosts.length);
+    const localDailyAfterInput = (() => {
+      try { return JSON.parse(window.localStorage.getItem('dailyData') || 'null'); } catch (_) { return null; }
+    })();
+    const customList = localDailyAfterInput && localDailyAfterInput.ticketCustom;
+    const lastCustom = Array.isArray(customList) ? customList[customList.length - 1] : null;
+    check(!!lastCustom && lastCustom.value === 'abcde', '5 次输入防抖后落进本机 localStorage[dailyData]（不发请求）',
+      lastCustom && lastCustom.value);
   }
 
   console.log('--- 7b. 工单日报正文（2026-11 用户给的新模板） ---');
@@ -4189,6 +4196,65 @@ const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: tr
       bigSaved && (bigSaved.idx.length + ' 行 / ' + JSON.stringify(bigSaved).length + ' 字节'));
   }
 
+
+  console.log('--- 8z-4. 每日日报只存本机（换浏览器看不到别台设备写好的日报） ---');
+  {
+    // 模拟：服务端 data.json 里还留着以前同步上去的别台设备日报
+    serverData.dailyData = {
+      currentTab: 'ticket',
+      ticket: { name: 'B设备的日报', shift: 'F', g1_wx: 999, g8_dx: 777 },
+      overseas: {}, online: {},
+    };
+    const postsLocal = [];
+    const vcLocal = new VirtualConsole();
+    const domLocal = new JSDOM(html, {
+      url: 'http://127.0.0.1:3080/index.html?localdaily=1',
+      runScripts: 'dangerously',
+      pretendToBeVisual: false,
+      virtualConsole: vcLocal,
+      beforeParse(windowL) {
+        windowL.alert = () => { };
+        windowL.confirm = () => true;
+        windowL.prompt = () => null;
+        windowL.requestAnimationFrame = () => 0;
+        windowL.cancelAnimationFrame = () => { };
+        windowL.HTMLCanvasElement.prototype.getContext = function () { return makeCtx(this); };
+        windowL.HTMLCanvasElement.prototype.toDataURL = () => 'data:image/png;base64,';
+        windowL.URL.createObjectURL = () => 'blob:stub';
+        windowL.URL.revokeObjectURL = () => { };
+        windowL.fetch = makeFetchMock(serverData, postsLocal);
+        windowL.console.warn = () => { };
+        windowL.console.error = () => { };
+      },
+    });
+    await sleep(300);
+    const wL = domLocal.window, dL = wL.document, $L = (id) => dL.getElementById(id);
+    const fireL = (el, type) => el.dispatchEvent(new wL.Event(type, { bubbles: true }));
+    const nameEl = $L('dailyFormTicket').querySelector('[data-key="name"]');
+    const numsEl = $L('dailyFormTicket').querySelector('[data-key="g1_wx"]');
+    check(wL.localStorage.getItem('dailyData') === null || !wL.localStorage.getItem('dailyData').includes('B设备的日报'),
+      '换浏览器（本机 localStorage 为空）：不会把服务端的 dailyData 拉回来落进本机',
+      (wL.localStorage.getItem('dailyData') || '').slice(0, 80));
+    check(!!nameEl && nameEl.value !== 'B设备的日报' && (!numsEl || String(numsEl.value) !== '999')
+      && (!numsEl || String(numsEl.value) === '0'),
+      '新浏览器里日报表单是默认值（没显示别台设备写好的姓名 / 数字）',
+      (nameEl && nameEl.value) + ' / ' + (numsEl && numsEl.value));
+    check(postsLocal.filter(p => p.url.includes('dailyData')).length === 0,
+      '新浏览器启动全程都不请求 dailyData（只读本机）',
+      postsLocal.map(p => p.url).filter(u => u.includes('dailyData')));
+    // 在新浏览器里填一个字段：只落本机，不 POST 服务端
+    if (nameEl) { nameEl.value = '新浏览器'; fireL(nameEl, 'input'); }
+    await sleep(650);
+    let localAfter = null;
+    try { localAfter = JSON.parse(wL.localStorage.getItem('dailyData') || 'null'); } catch (_) { }
+    check(!!localAfter && localAfter.ticket && localAfter.ticket.name === '新浏览器'
+      && postsLocal.filter(p => p.url.includes('dailyData')).length === 0
+      && serverData.dailyData.ticket.name === 'B设备的日报',
+      '新浏览器里填日报只写本机 localStorage，不覆盖服务端',
+      localAfter && localAfter.ticket && localAfter.ticket.name);
+    domLocal.window.close();
+    delete serverData.dailyData;
+  }
 
   console.log('--- 9. 无未捕获异常 ---');
   check(!warns.some(w => w.startsWith('ERROR')), 'console.error 未被调用：' + warns.filter(w => w.startsWith('ERROR')).join(' | '));
